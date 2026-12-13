@@ -1,4 +1,4 @@
-/* আকরাম বাণিজ্য ভাণ্ডার: Firebase লগইন + ক্লাউড ডেটা স্তর (head-এ লোড হয়) */
+/* হিসাব-কিতাব: Firebase লগইন + প্রতি-আইডি আলাদা প্রোফাইল ও হিসাব (head-এ লোড হয়) */
 (function () {
 'use strict';
 
@@ -11,6 +11,18 @@ const CFG = {
   appId: "1:787400364596:web:c1f6bcf83a042dfe1d3061"
 };
 const KEYS = ['products', 'moves', 'entries', 'memos', 'contacts', 'running', 'cash'];
+const ALL = KEYS.concat(['images', 'settings']);
+/* পুরোনো (ownerUid ছাড়া) সব হিসাব এই আইডির — প্রথম লগইনে ট্যাগ করে নেওয়া হয় */
+const LEGACY_UID = 'S3BozCPzWIRzUT0NRzzRUVtGhW03';
+const LEGACY_PROFILE = {
+  shopName: 'আকরাম বাণিজ্য ভাণ্ডার',
+  proprietor: 'মোঃ আব্দুর রাজ্জাক',
+  tagline: 'যাবতীয় কাঁচা ও পাকা মালের আড়ৎ।',
+  address: 'চৌগাছা পাইকারি কাঁচা বাজার, চৌগাছা, যশোর।',
+  phones: ['০১৭৯৮-৯২-৭০১৩', '০১৭২৫-৬৬৩২৩৮'],
+  phoneLabels: ['রাজ্জাক', 'আকরাম'],
+  type: 'own', active: true, expiryDate: null
+};
 const V = '10.12.2', BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
 
 const $ = s => document.querySelector(s);
@@ -28,7 +40,7 @@ const loadJs = u => new Promise((ok, no) => {
   s.onerror = () => no(new Error('SDK লোড হয়নি')); document.head.appendChild(s);
 });
 
-let FS = null, AUTH = null;
+let FS = null, AUTH = null, ME = null, PROFILE = null;
 
 const sdk = (async () => {
   await loadJs(BASE + 'firebase-app-compat.js');
@@ -38,21 +50,94 @@ const sdk = (async () => {
   try { await FS.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
 })();
 
-let setGate = () => {};
-const ready = new Promise(res => {
-  Promise.all([sdk, domReady]).then(() => {
-    AUTH.onAuthStateChanged(u => { if (u) { setGate('off'); res(u); } else setGate('form'); });
-  }).catch(() => {
-    domReady.then(() => {
-      $('#gerrt').textContent = 'ইন্টারনেট সংযোগ দেখুন। Firebase লোড হয়নি।';
+const mine = d => !!ME && !!d && (d.ownerUid === ME.uid || (!d.ownerUid && ME.uid === LEGACY_UID));
+const stamp = d => Object.assign(clean(d || {}), { ownerUid: ME.uid });
+
+async function claimLegacy() {
+  if (!ME || ME.uid !== LEGACY_UID) return;
+  const flag = 'legacyClaimed:' + ME.uid;
+  try { if (localStorage.getItem(flag)) return; } catch (e) {}
+  try {
+    for (const k of ALL) {
+      const snap = await FS.collection(k).get();
+      const untagged = snap.docs.filter(d => !(d.data() || {}).ownerUid);
+      for (let i = 0; i < untagged.length; i += 400) {
+        const b = FS.batch();
+        untagged.slice(i, i + 400).forEach(d => b.update(d.ref, { ownerUid: ME.uid }));
+        await b.commit();
+      }
+    }
+    try { localStorage.setItem(flag, '1'); } catch (e) {}
+  } catch (e) { /* Rules বসানোর পর এই ধাপ ব্যর্থ হতে পারে; ট্যাগ করা হিসাব where-query দিয়ে আসবে */ }
+}
+
+function profileBlocked(p) {
+  if (!ME || ME.uid === LEGACY_UID || !p) return '';
+  if (p.active === false) return 'এই আইডিটি এখন বন্ধ আছে। চালু করতে মালিকের সঙ্গে যোগাযোগ করুন। আপনার হিসাব মুছে যায়নি।';
+  if (p.expiryDate) {
+    const t = Date.parse(p.expiryDate);
+    if (!isNaN(t) && t < Date.now()) return 'এই আইডির মেয়াদ শেষ হয়ে গেছে। মেয়াদ বাড়াতে মালিকের সঙ্গে যোগাযোগ করুন। আপনার হিসাব মুছে যায়নি।';
+  }
+  return '';
+}
+
+async function loadProfile(user) {
+  const ref = FS.collection('profiles').doc(user.uid);
+  const snap = await ref.get();
+  if (snap.exists) return snap.data() || {};
+  if (user.uid === LEGACY_UID) {
+    const p = clean(LEGACY_PROFILE);
+    try {
+      const s = await FS.collection('settings').doc('arot').get();
+      const d = s.exists ? (s.data() || {}) : {};
+      if (Array.isArray(d.phones) && d.phones.some(Boolean)) p.phones = d.phones.slice(0, 2);
+      else if (d.phone) p.phones = [d.phone, ''];
+    } catch (e) {}
+    p.email = user.email || ''; p.createdAt = Date.now();
+    try { await ref.set(p); } catch (e) {}
+    return p;
+  }
+  return null; /* নতুন ঘর: সেটআপ ফর্ম দেখানো হবে */
+}
+
+let setGate = () => {}, gateMsg = () => {};
+let resolveReady;
+const ready = new Promise(res => { resolveReady = res; });
+let started = false;
+async function startApp(user, profile) {
+  if (started) return;
+  const blocked = profileBlocked(profile);
+  if (blocked) { gateMsg(blocked); setGate('blocked'); return; }
+  started = true;
+  ME = user; PROFILE = profile;
+  window.shopProfile = profile;
+  await claimLegacy();
+  setGate('off');
+  window.dispatchEvent(new Event('shopprofile'));
+  resolveReady(user);
+}
+
+Promise.all([sdk, domReady]).then(() => {
+  AUTH.onAuthStateChanged(async u => {
+    if (!u) { if (!started) setGate('form'); return; }
+    if (started) return;
+    setGate('load');
+    try {
+      const p = await loadProfile(u);
+      if (p) { ME = u; await startApp(u, p); }
+      else { ME = u; setGate('setup'); }
+    } catch (e) {
+      gateMsg('তথ্য লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
       setGate('err');
-    });
+    }
   });
+}).catch(() => {
+  domReady.then(() => { gateMsg('ইন্টারনেট সংযোগ দেখুন। Firebase লোড হয়নি।'); setGate('err'); });
 });
 
 const css = document.createElement('style');
 css.textContent = `
-#gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
+#gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;overflow:auto}
 #gate[hidden],#gate [hidden]{display:none!important}
 #gate .gc{width:100%;max-width:380px;background:#fff;color:#0e2629;border-radius:20px;padding:22px 18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #gate .gh{font-size:1.35rem;font-weight:700;color:#0b7a6b;text-align:center;line-height:1.3}
@@ -79,21 +164,29 @@ const bg = p => { p.catch(e => { console.error(e); toast('সংরক্ষণ 
 const sn = s => ({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) });
 const dsn = d => ({ exists: d.exists, id: d.id, data: () => d.data() });
 const noop = () => {};
+/* settings/arot শুধু পুরোনো আইডির; অন্যের settings ডকুমেন্ট তার নিজের UID নামে */
+const realId = (n, id) => (n === 'settings' && id === 'arot' && ME && ME.uid !== LEGACY_UID) ? ME.uid : id;
 function makeDB() {
   const docRef = (n, id) => {
-    const r = FS.collection(n).doc(id);
+    const rid = realId(n, id);
+    const r = FS.collection(n).doc(rid);
+    const guard = async () => {
+      const s = await r.get();
+      if (s.exists && !mine(s.data())) throw new Error('অন্যের হিসাব');
+      return s;
+    };
     return {
       id,
-      set: d => bg(r.set(clean(d))),
-      delete: () => bg(r.delete()),
-      get: async () => dsn(await r.get()),
-      onSnapshot: (cb, er) => r.onSnapshot(s => cb(dsn(s)), er || noop)
+      set: d => bg((async () => { await guard(); await r.set(stamp(d)); })()),
+      delete: () => bg((async () => { await guard(); await r.delete(); })()),
+      get: async () => { const s = await r.get(); return (s.exists && !mine(s.data())) ? { exists: false, id, data: () => undefined } : dsn(s); },
+      onSnapshot: (cb, er) => r.onSnapshot(s => cb((s.exists && !mine(s.data())) ? { exists: false, id, data: () => undefined } : dsn(s)), er || noop)
     };
   };
   const colRef = n => ({
     doc: id => docRef(n, id),
-    add: async d => { const r = FS.collection(n).doc(); bg(r.set(clean(d))); return { id: r.id }; },
-    onSnapshot: (cb, er) => FS.collection(n).onSnapshot(s => cb(sn(s)), er || noop)
+    add: async d => { const r = FS.collection(n).doc(); bg(r.set(stamp(d))); return { id: r.id }; },
+    onSnapshot: (cb, er) => FS.collection(n).where('ownerUid', '==', ME.uid).onSnapshot(s => cb(sn(s)), er || noop)
   });
   return { collection: colRef, doc: p => { const a = p.split('/'); return docRef(a[0], a[1]); } };
 }
@@ -101,10 +194,10 @@ function makeDB() {
 const imgs = {}, pend = {};
 let imgT = 0;
 function loadImg(id) {
-  if (!id || imgs[id] || pend[id] || !FS) return;
+  if (!id || imgs[id] || pend[id] || !FS || !ME) return;
   pend[id] = 1;
   FS.collection('images').doc(id).get().then(d => {
-    if (d.exists) {
+    if (d.exists && mine(d.data())) {
       imgs[id] = d.data().data;
       clearTimeout(imgT);
       imgT = setTimeout(() => window.dispatchEvent(new Event('imgloaded')), 200);
@@ -120,7 +213,7 @@ const assets = {
     const data = await toDataURL(b);
     if (data.length > 900000) throw new Error('ছবি বেশি বড়');
     const r = FS.collection('images').doc();
-    imgs[r.id] = data; bg(r.set({ data }));
+    imgs[r.id] = data; bg(r.set(stamp({ data })));
     return { id: r.id };
   }
 };
@@ -151,16 +244,26 @@ lock('claude', {
 lock('imgUrl', id => { if (!id) return ''; if (imgs[id]) return imgs[id]; loadImg(id); return ''; });
 lock('photoBlob', async id => {
   let u = imgs[id];
-  if (!u) { const d = await FS.collection('images').doc(id).get(); u = d.exists ? d.data().data : ''; }
+  if (!u) { const d = await FS.collection('images').doc(id).get(); u = (d.exists && mine(d.data())) ? d.data().data : ''; }
   return (await fetch(u)).blob();
+});
+/* সেটিংস থেকে নিজের প্রোফাইল বদলানো (type/active/expiryDate বদলানো যায় না) */
+lock('saveShopProfile', async patch => {
+  await ready;
+  const keep = { type: PROFILE.type, active: PROFILE.active, expiryDate: PROFILE.expiryDate };
+  const next = Object.assign({}, PROFILE, clean(patch || {}), keep, { email: ME.email || '' });
+  await FS.collection('profiles').doc(ME.uid).set(next);
+  PROFILE = next; window.shopProfile = next;
+  window.dispatchEvent(new Event('shopprofile'));
+  return next;
 });
 
 domReady.then(() => {
   const gate = document.createElement('div');
   gate.id = 'gate';
   gate.innerHTML = `<div class="gc">
-    <div class="gh">আকরাম বাণিজ্য ভাণ্ডার</div>
-    <div class="gs">যাবতীয় কাঁচা ও পাকা মালের আড়ৎ</div>
+    <div class="gh">হিসাব-কিতাব</div>
+    <div class="gs">আড়তের হিসাবের খাতা</div>
     <div id="gload" class="gm">লোড হচ্ছে...</div>
     <form id="gform" hidden autocomplete="on">
       <label for="gem">ইমেইল</label>
@@ -171,6 +274,27 @@ domReady.then(() => {
       <button class="btn full" id="gbtn" type="submit">লগইন</button>
       <div class="msg" id="gmsg" role="status"></div>
     </form>
+    <form id="gsetup" hidden autocomplete="off">
+      <div class="gm">প্রথমবারের সেটআপ: আপনার আড়তের তথ্য দিন। পরে সেটিংস থেকে বদলাতে পারবেন।</div>
+      <label for="gsn">আড়তের নাম *</label>
+      <input id="gsn" maxlength="80" required>
+      <label for="gso">প্রোপ্রাইটরের নাম</label>
+      <input id="gso" maxlength="80">
+      <label for="gst">ট্যাগলাইন</label>
+      <input id="gst" maxlength="120" placeholder="যেমন: যাবতীয় কাঁচা ও পাকা মালের আড়ৎ।">
+      <label for="gsa">ঠিকানা</label>
+      <input id="gsa" maxlength="160">
+      <label for="gsp1">ফোন নম্বর ১</label>
+      <input id="gsp1" type="tel" inputmode="tel" maxlength="20">
+      <label for="gsp2">ফোন নম্বর ২</label>
+      <input id="gsp2" type="tel" inputmode="tel" maxlength="20">
+      <button class="btn full" id="gsbtn" type="submit">সেভ করে শুরু করুন</button>
+      <div class="msg" id="gsmsg" role="status"></div>
+    </form>
+    <div id="gblocked" hidden>
+      <div class="msg err" id="gblockedt"></div>
+      <button type="button" class="btn full" id="glogout">লগআউট</button>
+    </div>
     <div id="gerr" hidden>
       <div class="msg err" id="gerrt"></div>
       <button type="button" class="btn full" id="gretry">আবার চেষ্টা করুন</button>
@@ -181,13 +305,17 @@ domReady.then(() => {
     gate.hidden = m === 'off';
     $('#gload').hidden = m !== 'load';
     $('#gform').hidden = m !== 'form';
+    $('#gsetup').hidden = m !== 'setup';
+    $('#gblocked').hidden = m !== 'blocked';
     $('#gerr').hidden = m !== 'err';
   };
+  gateMsg = t => { $('#gerrt').textContent = t; $('#gblockedt').textContent = t; };
   ['mousedown', 'click'].forEach(t => window.addEventListener(t, e => {
     if (e.target && e.target.matches && e.target.matches('#gate input')) e.stopPropagation();
   }, true));
   $('#gsh').onchange = e => { $('#gpw').type = e.target.checked ? 'text' : 'password'; };
   $('#gretry').onclick = () => location.reload();
+  $('#glogout').onclick = async () => { try { await AUTH.signOut(); } catch (e) {} location.reload(); };
   try { $('#gem').value = localStorage.getItem('akramEmail') || ''; } catch (e) {}
   $('#gform').addEventListener('submit', async e => {
     e.preventDefault();
@@ -203,6 +331,31 @@ domReady.then(() => {
     }
     btn.disabled = false;
   });
+  $('#gsetup').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('#gsmsg'), btn = $('#gsbtn');
+    const shopName = $('#gsn').value.trim();
+    if (!shopName) { msg.className = 'msg err'; msg.textContent = 'আড়তের নাম দিন।'; return; }
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'সেভ হচ্ছে...';
+    const p = {
+      shopName,
+      proprietor: $('#gso').value.trim(),
+      tagline: $('#gst').value.trim(),
+      address: $('#gsa').value.trim(),
+      phones: [$('#gsp1').value.trim(), $('#gsp2').value.trim()],
+      phoneLabels: ['', ''],
+      type: 'customer', active: true, expiryDate: null,
+      email: ME.email || '', createdAt: Date.now()
+    };
+    try {
+      await FS.collection('profiles').doc(ME.uid).set(p);
+      await FS.collection('settings').doc(ME.uid).set(stamp({ phones: p.phones, phone: p.phones[0] || '' }));
+      await startApp(ME, p);
+    } catch (err) {
+      msg.className = 'msg err'; msg.textContent = 'সেভ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+      btn.disabled = false;
+    }
+  });
 
   const rb = $('#rsbtn'), rf = $('#rsfile'), msgEl = $('#bkmsg');
   const say = (t, c) => { if (msgEl) { msgEl.textContent = t; msgEl.className = 'msg ' + c; } };
@@ -217,21 +370,29 @@ domReady.then(() => {
     try {
       const j = JSON.parse(await f.text());
       if (!j || j.v !== 1 || !j.data) throw 0;
-      if (!confirm('ক্লাউডের বর্তমান সব ডেটা (সব ডিভাইসের) মুছে ব্যাকআপের ডেটা বসানো হবে। চালিয়ে যাবেন?')) { rf.value = ''; return; }
+      if (!confirm('শুধু আপনার নিজের হিসাব মুছে ব্যাকআপের হিসাব বসানো হবে। অন্য কারও হিসাবে হাত পড়বে না। চালিয়ে যাবেন?')) { rf.value = ''; return; }
       await ready;
       say('ফিরিয়ে আনা হচ্ছে, নেট চালু রাখুন...', '');
       const ops = [];
       for (const k of KEYS) {
-        const snap = await FS.collection(k).get();
+        const snap = await FS.collection(k).where('ownerUid', '==', ME.uid).get();
         snap.docs.forEach(d => ops.push(b => b.delete(d.ref)));
-        (j.data[k] || []).forEach(d => {
-          const r = Object.assign({}, d), id = r.id; delete r.id;
-          ops.push(b => b.set(id ? FS.collection(k).doc(id) : FS.collection(k).doc(), clean(r)));
-        });
+        for (const d of (j.data[k] || [])) {
+          const r = Object.assign({}, d), id = r.id; delete r.id; delete r.ownerUid;
+          let ref = id ? FS.collection(k).doc(id) : FS.collection(k).doc();
+          if (id) { const ex = await ref.get(); if (ex.exists && !mine(ex.data())) ref = FS.collection(k).doc(); }
+          const data = stamp(r);
+          ops.push(b => b.set(ref, data));
+        }
       }
+      const myImgs = await FS.collection('images').where('ownerUid', '==', ME.uid).get();
+      myImgs.docs.forEach(d => ops.push(b => b.delete(d.ref)));
       for (const id of Object.keys(j.photos || {})) {
-        const data = j.photos[id];
-        ops.push(b => b.set(FS.collection('images').doc(id), { data }));
+        let ref = FS.collection('images').doc(id);
+        const ex = await ref.get();
+        if (ex.exists && !mine(ex.data())) ref = FS.collection('images').doc();
+        const data = stamp({ data: j.photos[id] });
+        ops.push(b => b.set(ref, data));
       }
       await commit(ops);
       say('ডেটা ফিরে এসেছে। পেজ নতুন করে খুলছে...', 'ok');

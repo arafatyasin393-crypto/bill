@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>আকরাম বাণিজ্য ভাণ্ডার</title>
+<title>হিসাব-কিতাব</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#ffffff;--glow:#ffffff;--sf:#fff;--ink:#0e2629;--mu:#4c696c;--ln:#cadfda;--gr:#0b7a6b;--gi:#fff;--due:#a8680f;--ok:#0d8a5c;--soft:#ddf0eb;--bad:#c0392b;--grad:linear-gradient(135deg,#0b8068 0%,#0a6c7e 100%);--hd:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);color-scheme:light}
@@ -265,16 +265,16 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 <body>
 <div class="wrap">
   <header class="hd">
-    <h1>আকরাম বাণিজ্য ভাণ্ডার</h1>
-    <span class="own">প্রোঃ মোঃ আব্দুর রাজ্জাক</span>
-    <p class="tag">যাবতীয় কাঁচা ও পাকা মালের আড়ৎ।</p>
-    <p class="adr">চৌগাছা পাইকারি কাঁচা বাজার, চৌগাছা, যশোর।</p>
+    <h1 id="shopName">হিসাব-কিতাব</h1>
+    <span class="own" id="shopOwn"></span>
+    <p class="tag" id="shopTag"></p>
+    <p class="adr" id="shopAdr"></p>
     <div class="ph" id="arotTxt"></div>
     <button type="button" class="gear" id="bkopen" aria-label="ব্যাকআপ ও সেটিংস">⚙</button>
     <button type="button" class="pe" id="arotBtn" data-a="arot">✎ নম্বর</button>
     <form id="arotF" hidden><div class="af-t">আড়তের ২টি ফোন নম্বর। ঠিক থাকলে শুধু "রাখুন" চাপুন।</div>
-      <label>রাজ্জাক<input type="tel" id="arotIn1" inputmode="tel" maxlength="20"></label>
-      <label>আকরাম<input type="tel" id="arotIn2" inputmode="tel" maxlength="20"></label>
+      <label>ফোন ১<input type="tel" id="arotIn1" inputmode="tel" maxlength="20"></label>
+      <label>ফোন ২<input type="tel" id="arotIn2" inputmode="tel" maxlength="20"></label>
       <button class="btn" type="submit" style="margin-top:4px">রাখুন</button></form>
   </header>
 
@@ -521,7 +521,8 @@ function alertSheet(){
   return head('🔔 ১ সপ্তাহ আপডেট নেই')+sec('মালামাল',items)+sec('বাকি খাতা',baki)+sec('চলতি বিল',rb)+`<div class='mu' style='margin-top:10px'>মালের স্টক বা কারও লেনদেন হালনাগাদ করলে সে এই তালিকা থেকে সরে যাবে।</div>`;
 }
 function openSettings(){
-  openSheet(head('⚙ সেটিং')+`<div class='sett'><label for='mw'>কাগজের মাপ</label><select id='mw'><option value='72mm'${st.w==='72mm'?' selected':''}>৮০ মিমি রোল</option><option value='48mm'${st.w==='48mm'?' selected':''}>৫৮ মিমি রোল</option></select><label for='bd'>প্রিন্টের গাঢ়ত্ব</label><select id='bd' onchange="try{localStorage.setItem('btden',this.value)}catch(e){}">${[[90,'খুব হালকা'],[115,'হালকা'],[140,'মাঝারি'],[165,'গাঢ়']].map(([v,n])=>`<option value='${v}'${denv()===v?' selected':''}>${n}</option>`).join('')}</select><div class='mu' style='margin-top:6px'>এখানে ঠিক করলে সব বিল, হিসাব ও প্রিন্টে একই মাপ ও গাঢ়ত্ব থাকবে।</div><div class='ah2'>💾 ব্যাকআপ</div><div id='bkslot'></div></div>`);
+  const P=window.shopProfile||{};
+  openSheet(head('⚙ সেটিং')+`<div class='sett'><div class='ah2'>🏪 আমার আড়তের তথ্য</div><form id='profF' autocomplete='off'><label for='pfn'>আড়তের নাম</label><input id='pfn' maxlength='80' value='${esc(P.shopName||'')}'><label for='pfo'>প্রোপ্রাইটরের নাম</label><input id='pfo' maxlength='80' value='${esc(P.proprietor||'')}'><label for='pft'>ট্যাগলাইন</label><input id='pft' maxlength='120' value='${esc(P.tagline||'')}'><label for='pfa'>ঠিকানা</label><input id='pfa' maxlength='160' value='${esc(P.address||'')}'><label for='pfp1'>ফোন নম্বর ১</label><input id='pfp1' type='tel' inputmode='tel' maxlength='20' value='${esc((P.phones||[])[0]||'')}'><label for='pfp2'>ফোন নম্বর ২</label><input id='pfp2' type='tel' inputmode='tel' maxlength='20' value='${esc((P.phones||[])[1]||'')}'><button class='btn full' type='submit'>আড়তের তথ্য রাখুন</button><div class='msg' id='pfmsg' role='status'></div></form><label for='mw'>কাগজের মাপ</label><select id='mw'><option value='72mm'${st.w==='72mm'?' selected':''}>৮০ মিমি রোল</option><option value='48mm'${st.w==='48mm'?' selected':''}>৫৮ মিমি রোল</option></select><label for='bd'>প্রিন্টের গাঢ়ত্ব</label><select id='bd' onchange="try{localStorage.setItem('btden',this.value)}catch(e){}">${[[90,'খুব হালকা'],[115,'হালকা'],[140,'মাঝারি'],[165,'গাঢ়']].map(([v,n])=>`<option value='${v}'${denv()===v?' selected':''}>${n}</option>`).join('')}</select><div class='mu' style='margin-top:6px'>এখানে ঠিক করলে সব বিল, হিসাব ও প্রিন্টে একই মাপ ও গাঢ়ত্ব থাকবে।</div><div class='ah2'>💾 ব্যাকআপ</div><div id='bkslot'></div></div>`);
   const b=document.getElementById('bkbox'),s=document.getElementById('bkslot');if(b&&s){s.appendChild(b);b.hidden=false}
 }
 /* ---------- মুখে বলে লেখা (প্রতিটি ঘরে মাইক) ---------- */
@@ -1167,8 +1168,8 @@ function stockSheet(p){
   <button class='btn full' type='submit'>স্টকে লিখুন</button><div class='msg' id='smsg' role='status'></div></form>
   <h2 style='font-size:1.05rem;margin:18px 0 6px'>তারিখ অনুযায়ী আসা-যাওয়া</h2><div class='card' style='padding:0 12px'>${hist}</div>`;
 }
-const dueMsg=(n,d)=>d<0?`আসসালামু আলাইকুম, ${n}। আকরাম বাণিজ্য ভাণ্ডার থেকে জানাচ্ছি, আপনার পাওনা ${money(-d)} আমাদের কাছে আছে। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`:`আসসালামু আলাইকুম, ${n}। আকরাম বাণিজ্য ভাণ্ডার থেকে জানাচ্ছি, আপনার কাছে এখন মোট বাকি ${money(Math.max(d,0))}। অনুগ্রহ করে সময়মতো পরিশোধ করবেন। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`;
-const memoMsg=m=>{const nw='jer' in m,B=m.due;return `আকরাম বাণিজ্য ভাণ্ডার। বিল নং ${bnn.format(m.no)}, ${dY(m.date)}। আজকের মাল ${money(m.total)}${nw&&m.jer>0?', জের '+money(m.jer)+(m.jdir==='owe'?' (আমরা দেব)':''):''}, জমা ${money(m.paid)}${m.gave>0?', আমরা দিলাম '+money(m.gave):''}, ${nw?(B>0?'বাকি '+money(B):(B<0?'আপনার পাওনা '+money(-B):'হিসাব সমান')):'বাকি '+money(m.due)+(m.prev>0?', সর্বমোট বাকি '+money(m.prev+m.due):'')}। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`};
+const dueMsg=(n,d)=>d<0?`আসসালামু আলাইকুম, ${n}। ${ARO.n} থেকে জানাচ্ছি, আপনার পাওনা ${money(-d)} আমাদের কাছে আছে। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`:`আসসালামু আলাইকুম, ${n}। ${ARO.n} থেকে জানাচ্ছি, আপনার কাছে এখন মোট বাকি ${money(Math.max(d,0))}। অনুগ্রহ করে সময়মতো পরিশোধ করবেন। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`;
+const memoMsg=m=>{const nw='jer' in m,B=m.due;return `${ARO.n}। বিল নং ${bnn.format(m.no)}, ${dY(m.date)}। আজকের মাল ${money(m.total)}${nw&&m.jer>0?', জের '+money(m.jer)+(m.jdir==='owe'?' (আমরা দেব)':''):''}, জমা ${money(m.paid)}${m.gave>0?', আমরা দিলাম '+money(m.gave):''}, ${nw?(B>0?'বাকি '+money(B):(B<0?'আপনার পাওনা '+money(-B):'হিসাব সমান')):'বাকি '+money(m.due)+(m.prev>0?', সর্বমোট বাকি '+money(m.prev+m.due):'')}। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`};
 const smsHref=(p,b)=>'sms:'+dg(p)+'?body='+encodeURIComponent(b||'');
 function smsSheet(name,phone,body){
   return `${head('এসএমএস পাঠান')}<div class='mu'>গ্রাহক: <b>${esc(name)}</b></div>
@@ -1377,8 +1378,14 @@ document.addEventListener('submit',async ev=>{
     const dir=f.dataset.dir,amt=num($('#q'+dir+'a').value),say=(t,c)=>fmsg('#q'+dir+'m',t,c);
     if(!(amt>0)){say('টাকার অংক দিন।','err');return}
     try{await col.cash.add({dir,amount:amt,who:$('#q'+dir+'w').value.trim().replace(/\s+/g,' '),note:$('#q'+dir+'n').value.trim(),date:(st.pm==='day'?(st.dd||today()):today()),ts:Date.now()});['w','a','n'].forEach(k=>{const e=$('#q'+dir+k);if(e)e.value=''});say('লেখা হয়েছে ✓','ok')}catch(e){say('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}
+  }else if(f.id==='profF'){
+    const nm=$('#pfn').value.trim();if(!nm){fmsg('#pfmsg','আড়তের নাম দিন।','err');return}
+    try{const ph=[$('#pfp1').value.trim(),$('#pfp2').value.trim()];
+      await window.saveShopProfile({shopName:nm,proprietor:$('#pfo').value.trim(),tagline:$('#pft').value.trim(),address:$('#pfa').value.trim(),phones:ph});
+      if(arotRef)await arotRef.set({phones:ph,phone:ph[0]||''});
+      applyProfile();fmsg('#pfmsg','তথ্য রাখা হয়েছে ✓','ok')}catch(e){fmsg('#pfmsg','তথ্য রাখা যায়নি। আবার চেষ্টা করুন।','err')}
   }else if(f.id==='arotF'){
-    try{const ph=[1,2].map(i=>$('#arotIn'+i).value.trim());await arotRef.set({phones:ph,phone:ph[0]||''});f.hidden=true}catch(e){$('#stor').textContent='নম্বর রাখা যায়নি।'}
+    try{const ph=[1,2].map(i=>$('#arotIn'+i).value.trim());await arotRef.set({phones:ph,phone:ph[0]||''});if(window.saveShopProfile)await window.saveShopProfile({phones:ph});applyProfile();f.hidden=true}catch(e){$('#stor').textContent='নম্বর রাখা যায়নি।'}
   }
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.navDay&&st.navDay!==today()){if(st.ddDay&&st.ddDay!==today()&&st.pm!=='range'){st.dd=today();st.ddDay=today()}render()}});
@@ -1386,16 +1393,28 @@ document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closes
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[inputmode=decimal]')){setTimeout(()=>{try{t.select()}catch(_){}},0)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
 
-const ARO={n:'আকরাম বাণিজ্য ভাণ্ডার',o:'প্রোঃ মোঃ আব্দুর রাজ্জাক',t:'যাবতীয় কাঁচা ও পাকা মালের আড়ৎ।',a:'চৌগাছা পাইকারি কাঁচা বাজার, চৌগাছা, যশোর।',w:['রাজ্জাক','আকরাম']};
-const DEFPH=['০১৭৯৮-৯২-৭০১৩','০১৭২৫-৬৬৩২৩৮'];
-const arotHead=sub=>`<div class='rh'><div class='nm'>${ARO.n}</div><div>${ARO.o}</div><div>${ARO.t}</div><div>${ARO.a}</div><div class='pl'>${(st.arotPh||DEFPH).map((n,i)=>n?esc(n)+' ('+ARO.w[i]+')':'').filter(Boolean).join(', ')}</div>${sub?`<div class='sb'>${sub}</div>`:''}</div>`;
+let ARO={n:'হিসাব-কিতাব',o:'',t:'',a:'',w:['','']};
+const DEFPH=['',''];
+const arotHead=sub=>`<div class='rh'><div class='nm'>${esc(ARO.n)}</div>${ARO.o?`<div>প্রোঃ ${esc(ARO.o)}</div>`:''}${ARO.t?`<div>${esc(ARO.t)}</div>`:''}${ARO.a?`<div>${esc(ARO.a)}</div>`:''}<div class='pl'>${(st.arotPh||DEFPH).map((n,i)=>n?esc(n)+(ARO.w[i]?' ('+esc(ARO.w[i])+')':''):'').filter(Boolean).join(', ')}</div>${sub?`<div class='sb'>${sub}</div>`:''}</div>`;
+function applyProfile(){
+  const P=window.shopProfile;if(!P)return;
+  ARO={n:P.shopName||'হিসাব-কিতাব',o:P.proprietor||'',t:P.tagline||'',a:P.address||'',w:Array.isArray(P.phoneLabels)?P.phoneLabels.slice(0,2):['','']};
+  document.title=ARO.n;
+  $('#shopName').textContent=ARO.n;
+  $('#shopOwn').textContent=ARO.o?'প্রোঃ '+ARO.o:'';
+  $('#shopTag').textContent=ARO.t;
+  $('#shopAdr').textContent=ARO.a;
+  if(Array.isArray(P.phones))setArot({phones:P.phones});
+}
+window.addEventListener('shopprofile',applyProfile);
 function setArot(o){
-  const ph=(o&&Array.isArray(o.phones)&&o.phones.length>=2)?o.phones.slice(0,2):DEFPH;
+  const P=window.shopProfile;
+  const src=(o&&Array.isArray(o.phones))?o.phones:((P&&Array.isArray(P.phones))?P.phones:DEFPH);
+  const ph=[src[0]||'',src[1]||''];
   st.arotPh=ph;st.arot=ph.filter(Boolean).join(', ');
-  $('#arotTxt').innerHTML=ph.map((n,i)=>n?`<a href='tel:${esc(dg(n))}' target='_top'>📞 ${esc(n)} <small>${ARO.w[i]}</small></a>`:'').join('');
+  $('#arotTxt').innerHTML=ph.map((n,i)=>n?`<a href='tel:${esc(dg(n))}' target='_top'>📞 ${esc(n)}${ARO.w[i]?' <small>'+esc(ARO.w[i])+'</small>':''}</a>`:'').join('');
   [1,2].forEach(i=>{$('#arotIn'+i).value=ph[i-1]||''});
   $('#arotBtn').hidden=!st.canWrite;
-  if(!(o&&Array.isArray(o.phones))&&st.canWrite&&!st.arotAsked){st.arotAsked=1;$('#arotF').hidden=false}
 }
 
 /* ---------- ব্যাকআপ (সব ডেটা JSON) ---------- */
@@ -1404,18 +1423,18 @@ async function backupAll(){
   let d=null;try{d=await claude.use('downloads')}catch(e){}
   if(!d){say('এই ভিউতে ডাউনলোড করা যাচ্ছে না।','err');return}
   say('ব্যাকআপ তৈরি হচ্ছে...','');
-  const out={v:1,data:{},arot:st.arot||'',photos:{}};
-  for(const k of Object.keys(S))out.data[k]=S[k];
+  const out={v:1,data:{},arot:st.arot||'',profile:window.shopProfile||null,photos:{}};
+  for(const k of Object.keys(S))out.data[k]=S[k].map(d=>{const r=Object.assign({},d);delete r.ownerUid;return r});
   const pb=window.photoBlob||(id=>fetch('/_blob/'+id).then(r=>r.blob()));
   {const ids=[];S.products.forEach(p=>ids.push(p.photo));S.contacts.forEach(c=>ids.push(c.photo,c.idf,c.idb));for(const pid of ids)if(pid&&!out.photos[pid]){try{const b=await pb(pid);out.photos[pid]=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})}catch(e){}}}
-  try{await d.save({filename:'akram-backup-'+today()+'.json',data:new Blob([JSON.stringify(out)],{type:'application/json'})});say('ব্যাকআপ নামানো হয়েছে। ফাইলটি নিরাপদ জায়গায় রাখুন, অন্য কাউকে দেবেন না।','ok')}
+  try{await d.save({filename:'hisab-backup-'+today()+'.json',data:new Blob([JSON.stringify(out)],{type:'application/json'})});say('ব্যাকআপ নামানো হয়েছে। ফাইলটি নিরাপদ জায়গায় রাখুন, অন্য কাউকে দেবেন না।','ok')}
   catch(e){say(e&&e.code==='declined'?'ডাউনলোড বাতিল করা হয়েছে।':'ব্যাকআপ নামানো যায়নি।','err')}
 }
 $('#bkbtn').addEventListener('click',backupAll);
 
 /* ---------- start ---------- */
 async function init(){
-  setArot({});render();
+  applyProfile();setArot({});render();
   let db=null,user=null;
   try{db=await claude.use('db')}catch(e){}
   try{user=await claude.use('user')}catch(e){}

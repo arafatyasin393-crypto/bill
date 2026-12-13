@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// হিসাব-কিতাব: প্রতিটা লগইন শুধু নিজের হিসাব ও নিজের প্রোফাইল দেখতে/বদলাতে পারবে।
+// বসানোর ক্রম: (১) নতুন কোড আপলোড, (২) shop1@akram.com দিয়ে একবার লগইন
+// (পুরোনো হিসাব ট্যাগ হবে), (৩) তারপর এই Rules Firebase Console-এ বসানো,
+// (৪) নতুন টেস্ট আইডি দিয়ে যাচাই।
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    // পুরোনো ownerUid-ছাড়া হিসাব শুধু মূল আইডির
+    function legacyOwner() {
+      return signedIn() && request.auth.uid == 'S3BozCPzWIRzUT0NRzzRUVtGhW03';
+    }
+    function ownDoc() {
+      return signedIn() && (
+        resource.data.ownerUid == request.auth.uid ||
+        (!('ownerUid' in resource.data) && legacyOwner())
+      );
+    }
+    function ownWrite() {
+      return signedIn() && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    // হিসাবের সব কালেকশন
+    match /{col}/{docId} {
+      allow read, delete: if col in ['products', 'moves', 'entries', 'memos',
+                                      'contacts', 'running', 'cash', 'images',
+                                      'settings']
+                            && ownDoc();
+      allow create: if col in ['products', 'moves', 'entries', 'memos',
+                                'contacts', 'running', 'cash', 'images',
+                                'settings']
+                      && ownWrite();
+      allow update: if col in ['products', 'moves', 'entries', 'memos',
+                                'contacts', 'running', 'cash', 'images',
+                                'settings']
+                      && ownDoc() && ownWrite();
+    }
+
+    // প্রতি-আইডি আড়তের প্রোফাইল: নিজেরটা নিজে, type/active/expiryDate নিজে বদলানো যাবে না
+    match /profiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.active == true
+                    && (request.resource.data.type == 'customer' || legacyOwner());
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.get('type', 'customer') == resource.data.get('type', 'customer')
+                    && request.resource.data.get('active', true) == resource.data.get('active', true)
+                    && request.resource.data.get('expiryDate', null) == resource.data.get('expiryDate', null);
+      allow delete: if false;
+    }
+
+    // বাকি সব বন্ধ
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
