@@ -41,6 +41,11 @@ const loadJs = u => new Promise((ok, no) => {
 });
 
 let FS = null, AUTH = null, ME = null, PROFILE = null;
+const SESSION_KEY = 'billInstantSession';
+const readSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return x && x.uid && x.profile && x.profile.shopName ? x : null; } catch (e) { return null; } };
+const saveSession = () => { try { if (ME && PROFILE) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
+const clearSession = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} };
+const cachedSession = readSession();
 
 const sdk = (async () => {
   await loadJs(BASE + 'firebase-app-compat.js');
@@ -87,30 +92,32 @@ let resolveReady;
 const ready = new Promise(res => { resolveReady = res; });
 let started = false;
 async function startApp(user, profile) {
-  if (started) return;
   const blocked = profileBlocked(profile);
   if (blocked) { gateMsg(blocked); setGate('blocked'); return; }
-  started = true;
   ME = user; PROFILE = profile;
   window.shopProfile = profile;
-  /* পুরোনো হিসাবের ownerUid ট্যাগিং আগেই শেষ; লোডের সময় আর পুরো ডেটাবেস স্ক্যান নয়। */
+  saveSession();
   setGate('off');
   window.dispatchEvent(new Event('shopprofile'));
-  resolveReady(user);
+  if (!started) { started = true; resolveReady(user); }
 }
+/* আগের লগইন থাকলে লিংকে চাপ দিলেই খাতা খুলবে; Firebase পেছনে যাচাই/সিঙ্ক করবে। */
+if (cachedSession) startApp({ uid: cachedSession.uid, email: cachedSession.email || '' }, cachedSession.profile);
 
 Promise.all([sdk, domReady]).then(() => {
   AUTH.onAuthStateChanged(async u => {
-    if (!u) { if (!started) setGate('form'); return; }
-    if (started) return;
-    setGate('load');
+    if (!u) {
+      if (cachedSession) { clearSession(); location.reload(); }
+      else if (!started) setGate('form');
+      return;
+    }
+    if (cachedSession && u.uid !== cachedSession.uid) { clearSession(); location.reload(); return; }
     try {
       const p = await loadProfile(u);
       if (p) { ME = u; await startApp(u, p); }
-      else { ME = u; setGate('setup'); }
+      else if (!started) { ME = u; setGate('setup'); }
     } catch (e) {
-      gateMsg('তথ্য লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
-      setGate('err');
+      if (!started) { gateMsg('তথ্য লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'); setGate('err'); }
     }
   });
 }).catch(() => {
@@ -220,6 +227,7 @@ const lock = (k, v) => { try { Object.defineProperty(window, k, { value: v, writ
 lock('claude', {
   use: async n => {
     await ready;
+    if (n === 'db' || n === 'assets') await sdk;
     return n === 'db' ? makeDB() : n === 'user' ? { isOwner: async () => true } : n === 'assets' ? assets : n === 'downloads' ? dl : null;
   }
 });
@@ -235,7 +243,7 @@ lock('saveShopProfile', async patch => {
   const keep = { type: PROFILE.type, active: PROFILE.active, expiryDate: PROFILE.expiryDate };
   const next = Object.assign({}, PROFILE, clean(patch || {}), keep, { email: ME.email || '' });
   await FS.collection('profiles').doc(ME.uid).set(next);
-  PROFILE = next; window.shopProfile = next;
+  PROFILE = next; window.shopProfile = next; saveSession();
   window.dispatchEvent(new Event('shopprofile'));
   return next;
 });
@@ -246,8 +254,7 @@ domReady.then(() => {
   gate.innerHTML = `<div class="gc">
     <div class="gh">হিসাব-কিতাব</div>
     <div class="gs">আড়তের হিসাবের খাতা</div>
-    <div id="gload" class="gm">লোড হচ্ছে...</div>
-    <form id="gform" hidden autocomplete="on">
+    <form id="gform" autocomplete="on">
       <label for="gem">ইমেইল</label>
       <input id="gem" name="email" type="email" autocomplete="username" inputmode="email" required>
       <label for="gpw">পাসওয়ার্ড</label>
@@ -283,9 +290,10 @@ domReady.then(() => {
     </div>
   </div>`;
   document.body.appendChild(gate);
+  gate.hidden = !!cachedSession;
+  $('#gform').hidden = !!cachedSession;
   setGate = m => {
     gate.hidden = m === 'off';
-    $('#gload').hidden = m !== 'load';
     $('#gform').hidden = m !== 'form';
     $('#gsetup').hidden = m !== 'setup';
     $('#gblocked').hidden = m !== 'blocked';
@@ -297,7 +305,7 @@ domReady.then(() => {
   }, true));
   $('#gsh').onchange = e => { $('#gpw').type = e.target.checked ? 'text' : 'password'; };
   $('#gretry').onclick = () => location.reload();
-  $('#glogout').onclick = async () => { try { await AUTH.signOut(); } catch (e) {} location.reload(); };
+  $('#glogout').onclick = async () => { clearSession(); try { await AUTH.signOut(); } catch (e) {} location.reload(); };
   try { $('#gem').value = localStorage.getItem('akramEmail') || ''; } catch (e) {}
   $('#gform').addEventListener('submit', async e => {
     e.preventDefault();
@@ -394,7 +402,7 @@ domReady.then(() => {
     bkb.appendChild(w);
     $('#lgbtn').onclick = async () => {
       if (!confirm('এই ফোন থেকে লগআউট করবেন?')) return;
-      try { await AUTH.signOut(); } catch (e) {}
+      clearSession(); try { await AUTH.signOut(); } catch (e) {}
       location.reload();
     };
   }
@@ -407,6 +415,7 @@ domReady.then(() => {
   };
 });
 
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';
