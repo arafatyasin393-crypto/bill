@@ -46,6 +46,7 @@ const readSession = () => { try { const x = JSON.parse(localStorage.getItem(SESS
 const saveSession = () => { try { if (ME && PROFILE) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
 const clearSession = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 const cachedSession = readSession();
+const hasSavedLogin = !!cachedSession || (() => { try { return !!localStorage.getItem('akramEmail'); } catch (e) { return false; } })();
 
 const sdk = (async () => {
   await loadJs(BASE + 'firebase-app-compat.js');
@@ -253,7 +254,6 @@ domReady.then(() => {
   gate.id = 'gate';
   gate.innerHTML = `<div class="gc">
     <div class="gh">হিসাব-কিতাব</div>
-    <div class="gs">আড়তের হিসাবের খাতা</div>
     <form id="gform" autocomplete="on">
       <label for="gem">ইমেইল</label>
       <input id="gem" name="email" type="email" autocomplete="username" inputmode="email" required>
@@ -290,8 +290,8 @@ domReady.then(() => {
     </div>
   </div>`;
   document.body.appendChild(gate);
-  gate.hidden = !!cachedSession;
-  $('#gform').hidden = !!cachedSession;
+  gate.hidden = hasSavedLogin;
+  $('#gform').hidden = hasSavedLogin;
   setGate = m => {
     gate.hidden = m === 'off';
     $('#gform').hidden = m !== 'form';
@@ -415,7 +415,7 @@ domReady.then(() => {
   };
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-2').catch(() => {}));
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';
