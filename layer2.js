@@ -43,7 +43,7 @@ const loadJs = u => new Promise((ok, no) => {
 let FS = null, AUTH = null, ME = null, PROFILE = null;
 const SESSION_KEY = 'billInstantSession';
 const readSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return x && x.uid && x.profile && x.profile.shopName ? x : null; } catch (e) { return null; } };
-const saveSession = () => { try { if (ME && PROFILE) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
+const saveSession = () => { try { if (ME && PROFILE && !PROFILE.__provisional) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
 const clearSession = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 const cachedSession = readSession();
 const hasSavedLogin = !!cachedSession || (() => { try { return !!localStorage.getItem('akramEmail'); } catch (e) { return false; } })();
@@ -53,7 +53,7 @@ const sdk = (async () => {
   await Promise.all([loadJs(BASE + 'firebase-auth-compat.js'), loadJs(BASE + 'firebase-firestore-compat.js')]);
   firebase.initializeApp(CFG);
   AUTH = firebase.auth(); FS = firebase.firestore();
-  try { await FS.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
+  try { await Promise.race([FS.enablePersistence({ synchronizeTabs: true }).catch(() => {}), new Promise(r => setTimeout(r, 800))]); } catch (e) {}
 })();
 
 const mine = d => !!ME && !!d && (d.ownerUid === ME.uid || (!d.ownerUid && ME.uid === LEGACY_UID));
@@ -113,10 +113,14 @@ Promise.all([sdk, domReady]).then(() => {
       return;
     }
     if (cachedSession && u.uid !== cachedSession.uid) { clearSession(); location.reload(); return; }
+    if (!started) {
+      ME = u;
+      await startApp(u, cachedSession && cachedSession.uid === u.uid ? cachedSession.profile : (u.uid === LEGACY_UID ? clean(LEGACY_PROFILE) : { shopName: 'হিসাব-কিতাব', __provisional: true }));
+    }
     try {
       const p = await loadProfile(u);
       if (p) { ME = u; await startApp(u, p); }
-      else if (!started) { ME = u; setGate('setup'); }
+      else { ME = u; setGate('setup'); }
     } catch (e) {
       if (!started) { gateMsg('তথ্য লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'); setGate('err'); }
     }
@@ -225,19 +229,20 @@ const dl = {
 };
 
 const lock = (k, v) => { try { Object.defineProperty(window, k, { value: v, writable: false, configurable: false }); } catch (e) { window[k] = v; } };
-lock('claude', {
+window.__billClaude = {
   use: async n => {
     await ready;
     if (n === 'db' || n === 'assets') await sdk;
     return n === 'db' ? makeDB() : n === 'user' ? { isOwner: async () => true } : n === 'assets' ? assets : n === 'downloads' ? dl : null;
   }
-});
-lock('imgUrl', id => { if (!id) return ''; if (imgs[id]) return imgs[id]; loadImg(id); return ''; });
-lock('photoBlob', async id => {
+};
+window.__billImgUrl = id => { if (!id) return ''; if (imgs[id]) return imgs[id]; loadImg(id); return ''; };
+window.__billPhotoBlob = async id => {
   let u = imgs[id];
   if (!u) { const d = await FS.collection('images').doc(id).get(); u = (d.exists && mine(d.data())) ? d.data().data : ''; }
   return (await fetch(u)).blob();
-});
+};
+if (window.__billLayerResolve) window.__billLayerResolve();
 /* সেটিংস থেকে নিজের প্রোফাইল বদলানো (type/active/expiryDate বদলানো যায় না) */
 lock('saveShopProfile', async patch => {
   await ready;
@@ -415,7 +420,7 @@ domReady.then(() => {
   };
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-2').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-3').catch(() => {}));
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';

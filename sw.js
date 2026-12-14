@@ -1,5 +1,5 @@
-const CACHE = 'bill-instant-v2';
-const CORE = ['./', 'index.html', 'layer2.js?v=20251215-2', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'bill-instant-v3';
+const CORE = ['./', 'index.html', 'layer2.js?v=20251215-3', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -19,6 +19,7 @@ self.addEventListener('fetch', e => {
       if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
       return res;
     }).catch(() => cached);
+    if (cached && url.origin !== self.location.origin) return cached;
     return cached || network;
   })());
 });
