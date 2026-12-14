@@ -348,7 +348,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 </div>
 
 <button type="button" class="cbar" id="cbar" data-a="cart" hidden></button>
-<nav class="nav" id="nav" role="tablist"></nav>
+<nav class="nav" id="nav" role="tablist"><button type="button" data-a="tab" data-v="pos" aria-selected="true"><span>🛒</span>বিক্রি</button><button type="button" data-a="tab" data-v="day" aria-selected="false"><span>📅</span>দৈনিক হিসাব</button><button type="button" data-a="tab" data-v="items" aria-selected="false"><span>📦</span>মালামাল</button><button type="button" data-a="tab" data-v="baki" aria-selected="false"><span>📒</span>বাকি খাতা</button><button type="button" data-a="tab" data-v="memo" aria-selected="false"><span>🧾</span>বিলিং</button><button type="button" data-a="tab" data-v="contacts" aria-selected="false"><span>📇</span>যোগাযোগ</button></nav>
 <div id="ov" hidden><div class="sh" id="shc" role="dialog" aria-modal="true"></div></div>
 <datalist id="custs"></datalist>
 <datalist id="sups"></datalist>
@@ -595,7 +595,7 @@ function render(){
   {const nm=new Set([...groups().map(g=>g.name),...S.contacts.filter(c=>c.type==='customer').map(c=>c.name)]);$('#custs').innerHTML=[...nm].map(n=>`<option value='${esc(n)}'>`).join('');$('#sups').innerHTML=S.contacts.filter(c=>c.type==='supplier').map(c=>`<option value='${esc(c.name)}'>`).join('')}
   $('#khs').innerHTML=groups('k').map(g=>`<option value='${esc(g.name)}'>`).join('');
   $('#itemnames').innerHTML=S.products.map(p=>`<option value='${esc(p.name)}'>`).join('');
-  if(st.tab==='pos')renderPos();else if(st.tab==='items')renderItems();else if(st.tab==='baki')renderBaki();else if(st.tab==='memo')renderMemos();else if(st.tab==='contacts')renderContacts();else if(st.tab==='day')renderDay();renderCartBar();
+  renderPos();renderItems();renderBaki();renderMemos();renderContacts();renderCartBar();if(st.tab==='day')renderDay();
   if(st.sp&&!$('#ov').hidden&&prod(st.sp)&&$('#sq')&&$('#sq').value===''){const sc=$('#shc'),y=sc.scrollTop;sc.innerHTML=stockSheet(prod(st.sp));sc.scrollTop=y}
   if(st.rbid&&!$('#ov').hidden&&$('#rbpaid')){const r=S.running.find(x=>x.id===st.rbid);if(r){const sc=$('#shc'),y=sc.scrollTop,ids=['rbpaid','rbpay','rbn','rbq','rbl','rbr','rbu','rbj','rbjd','rbd'],keep=ids.map(i=>[i,$('#'+i)?$('#'+i).value:'']);sc.innerHTML=rbSheet(r);keep.forEach(([i,v])=>{if($('#'+i)&&v!=='')$('#'+i).value=v});sc.scrollTop=y}}
 }
@@ -1485,6 +1485,13 @@ async function init(){
   $('#stor').textContent='ডেটা এই ফোনের ব্রাউজারে জমা থাকে। প্রতিদিন প্রথমবার স্ক্রিন ছুঁলে নিজে থেকে ব্যাকআপ ফাইল নামবে (Downloads ফোল্ডারে)।';
   render();
 }
+let pullY=null;
+document.addEventListener('touchstart',e=>{pullY=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(pullY===null)return;
+  const y=e.touches[0].clientY;
+  if(window.scrollY<=0&&y>pullY)e.preventDefault();
+},{passive:false});
 init();
 </script>
 <script src="layer2.js?v=20251215-6"></script>
