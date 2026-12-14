@@ -420,7 +420,7 @@ domReady.then(() => {
   };
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-4').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-5').catch(() => {}));
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';
