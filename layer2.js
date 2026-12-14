@@ -420,7 +420,10 @@ domReady.then(() => {
   };
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-5').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+});
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';
