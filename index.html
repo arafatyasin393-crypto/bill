@@ -22,8 +22,8 @@ try{const x=JSON.parse(localStorage.getItem('billInstantSession')||'null');if(x)
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#ffffff;--glow:#ffffff;--sf:#fff;--ink:#0e2629;--mu:#4c696c;--ln:#cadfda;--gr:#0b7a6b;--gi:#fff;--due:#a8680f;--ok:#0d8a5c;--soft:#ddf0eb;--bad:#c0392b;--grad:linear-gradient(135deg,#0b8068 0%,#0a6c7e 100%);--hd:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);color-scheme:light}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali","Hind Siliguri","Kalpurush",system-ui,sans-serif;font-size:17px;line-height:1.5;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none}
+body{overscroll-behavior:none;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali","Hind Siliguri","Kalpurush",system-ui,sans-serif;font-size:17px;line-height:1.5;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 h1{margin:0;font-size:1.5rem;line-height:1.25;color:var(--gr)}
 header p{margin:0;color:var(--mu);font-size:.92rem}
