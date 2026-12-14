@@ -7,8 +7,6 @@
 <meta name="theme-color" content="#0a6259">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
 <script>
 window.__billFirebaseLayer=true;
@@ -18,11 +16,10 @@ window.imgUrl=id=>window.__billImgUrl?window.__billImgUrl(id):'';
 window.photoBlob=async id=>{await window.__billLayerReady;return window.__billPhotoBlob(id)};
 try{const x=JSON.parse(localStorage.getItem('billInstantSession')||'null');if(x){window.__billUid=x.uid;if(x.profile)window.shopProfile=x.profile}}catch(e){}
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#ffffff;--glow:#ffffff;--sf:#fff;--ink:#0e2629;--mu:#4c696c;--ln:#cadfda;--gr:#0b7a6b;--gi:#fff;--due:#a8680f;--ok:#0d8a5c;--soft:#ddf0eb;--bad:#c0392b;--grad:linear-gradient(135deg,#0b8068 0%,#0a6c7e 100%);--hd:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);color-scheme:light}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none;scrollbar-gutter:stable}*{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 body{overscroll-behavior:none;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali","Hind Siliguri","Kalpurush",system-ui,sans-serif;font-size:17px;line-height:1.5;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 h1{margin:0;font-size:1.5rem;line-height:1.25;color:var(--gr)}
@@ -1477,7 +1474,7 @@ async function init(){
   }
   for(const k of ['products','moves','entries','memos','contacts','running','cash']){
     col[k]=db.collection(k);
-    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;queueRender();saveDataCache()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
+    col[k].onSnapshot(s=>{const next=s.docs.map(d=>({id:d.id,...d.data()}));if(JSON.stringify(next)===JSON.stringify(S[k]))return;S[k]=next;if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;queueRender();saveDataCache()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
   }
   arotRef=db.doc('settings/arot');
   arotRef.onSnapshot(s=>{setArot(s.exists?(s.data()||{}):{})},()=>{});
