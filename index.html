@@ -497,7 +497,7 @@ function groups(kind){
 
 /* ---------- sheet ---------- */
 function bkStash(){const b=document.getElementById('bkbox'),w=document.querySelector('.wrap');if(b&&w&&b.parentNode!==w){b.hidden=true;w.appendChild(b)}}
-function openSheet(h){bkStash();$('#shc').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden'}
+function openSheet(h){bkStash();const sh=$('#shc');sh.innerHTML=h;sh.scrollTop=0;$('#ov').hidden=false;document.body.style.overflow='hidden'}
 function closeSheet(){bkStash();$('#ov').hidden=true;$('#shc').innerHTML='';document.body.style.overflow='';st.arm=null;st.pend=null;st.cur=null;st.sp=null;st.rbid=null}
 const head=t=>`<div class='sh-h'><b>${t}</b><button type='button' class='x' data-a='close' aria-label='বন্ধ করুন'>✕</button></div>`;
 
