@@ -1,10 +1,16 @@
 <!doctype html>
 <html lang="bn">
-  <script src="layer2.js"></script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>হিসাব-কিতাব</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
+<script src="layer2.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#ffffff;--glow:#ffffff;--sf:#fff;--ink:#0e2629;--mu:#4c696c;--ln:#cadfda;--gr:#0b7a6b;--gi:#fff;--due:#a8680f;--ok:#0d8a5c;--soft:#ddf0eb;--bad:#c0392b;--grad:linear-gradient(135deg,#0b8068 0%,#0a6c7e 100%);--hd:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);color-scheme:light}
@@ -346,6 +352,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 <script>
 /* নিজের https সাইটে চালানোর জন্য ডেটা স্তর: ডেটা এই ফোনের ব্রাউজারে (IndexedDB) জমা থাকে */
 (function(){
+if(window.__billFirebaseLayer)return; /* Firebase থাকলে লোকাল পুরোনো ডেটা লোড করে পেজ ভারী করা নয় */
 const nid=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const mem={},subs={},imgs={},blobs={};let idb;
 const rq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -462,7 +469,8 @@ const emo=n=>{const f=EMO.find(x=>String(n).includes(x[0]));return f?f[1]:'📦'
 const S={products:[],moves:[],entries:[],memos:[],contacts:[],running:[],cash:[]};
 const st={tab:'pos',canWrite:false,cat:'all',q:'',iq:'',cq:'',cart:[],openC:null,arot:'',arm:null,w:(()=>{try{return localStorage.getItem('paperw')==='48mm'?'48mm':'72mm'}catch(e){return '72mm'}})(),bdate:'',bk:'c',ca:false,sp:null,rbid:null,ct:'customer',kq:'',pend:null,cust:'',cph:'',pm:'day',df:'',dt:'',dd:'',paid:'',jer:'',jerd:'',jdir:'get',gave:'',draft:null,cur:null,assets:null};
 const col={};
-let arotRef=null;
+let arotRef=null,renderTimer=0;
+const queueRender=()=>{clearTimeout(renderTimer);renderTimer=setTimeout(render,40)};
 
 const prod=id=>S.products.find(p=>p.id===id);
 function bal(){const m={};for(const e of S.moves)m[e.pid]=(m[e.pid]||0)+(e.dir==='in'?e.qty:-e.qty);return m}
@@ -1446,7 +1454,7 @@ async function init(){
   }
   for(const k of ['products','moves','entries','memos','contacts','running','cash']){
     col[k]=db.collection(k);
-    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;render()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
+    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;queueRender()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
   }
   arotRef=db.doc('settings/arot');
   arotRef.onSnapshot(s=>{setArot(s.exists?(s.data()||{}):{})},()=>{});

@@ -1,4 +1,5 @@
 /* হিসাব-কিতাব: Firebase লগইন + প্রতি-আইডি আলাদা প্রোফাইল ও হিসাব (head-এ লোড হয়) */
+window.__billFirebaseLayer = true;
 (function () {
 'use strict';
 
@@ -11,7 +12,6 @@ const CFG = {
   appId: "1:787400364596:web:c1f6bcf83a042dfe1d3061"
 };
 const KEYS = ['products', 'moves', 'entries', 'memos', 'contacts', 'running', 'cash'];
-const ALL = KEYS.concat(['images', 'settings']);
 /* পুরোনো (ownerUid ছাড়া) সব হিসাব এই আইডির — প্রথম লগইনে ট্যাগ করে নেওয়া হয় */
 const LEGACY_UID = 'S3BozCPzWIRzUT0NRzzRUVtGhW03';
 const LEGACY_PROFILE = {
@@ -53,24 +53,6 @@ const sdk = (async () => {
 const mine = d => !!ME && !!d && (d.ownerUid === ME.uid || (!d.ownerUid && ME.uid === LEGACY_UID));
 const stamp = d => Object.assign(clean(d || {}), { ownerUid: ME.uid });
 
-async function claimLegacy() {
-  if (!ME || ME.uid !== LEGACY_UID) return;
-  const flag = 'legacyClaimed:' + ME.uid;
-  try { if (localStorage.getItem(flag)) return; } catch (e) {}
-  try {
-    for (const k of ALL) {
-      const snap = await FS.collection(k).get();
-      const untagged = snap.docs.filter(d => !(d.data() || {}).ownerUid);
-      for (let i = 0; i < untagged.length; i += 400) {
-        const b = FS.batch();
-        untagged.slice(i, i + 400).forEach(d => b.update(d.ref, { ownerUid: ME.uid }));
-        await b.commit();
-      }
-    }
-    try { localStorage.setItem(flag, '1'); } catch (e) {}
-  } catch (e) { /* Rules বসানোর পর এই ধাপ ব্যর্থ হতে পারে; ট্যাগ করা হিসাব where-query দিয়ে আসবে */ }
-}
-
 function profileBlocked(p) {
   if (!ME || ME.uid === LEGACY_UID || !p) return '';
   if (p.active === false) return 'এই আইডিটি এখন বন্ধ আছে। চালু করতে মালিকের সঙ্গে যোগাযোগ করুন। আপনার হিসাব মুছে যায়নি।';
@@ -111,7 +93,7 @@ async function startApp(user, profile) {
   started = true;
   ME = user; PROFILE = profile;
   window.shopProfile = profile;
-  await claimLegacy();
+  /* পুরোনো হিসাবের ownerUid ট্যাগিং আগেই শেষ; লোডের সময় আর পুরো ডেটাবেস স্ক্যান নয়। */
   setGate('off');
   window.dispatchEvent(new Event('shopprofile'));
   resolveReady(user);
