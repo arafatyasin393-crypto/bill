@@ -16,10 +16,11 @@ window.imgUrl=id=>window.__billImgUrl?window.__billImgUrl(id):'';
 window.photoBlob=async id=>{await window.__billLayerReady;return window.__billPhotoBlob(id)};
 try{const x=JSON.parse(localStorage.getItem('billInstantSession')||'null');if(x){window.__billUid=x.uid;if(x.profile)window.shopProfile=x.profile}}catch(e){}
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#ffffff;--glow:#ffffff;--sf:#fff;--ink:#0e2629;--mu:#4c696c;--ln:#cadfda;--gr:#0b7a6b;--gi:#fff;--due:#a8680f;--ok:#0d8a5c;--soft:#ddf0eb;--bad:#c0392b;--grad:linear-gradient(135deg,#0b8068 0%,#0a6c7e 100%);--hd:linear-gradient(135deg,#073a3d 0%,#0a6259 55%,#198a68 100%);color-scheme:light}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none;scrollbar-gutter:stable}*{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none}
 body{overscroll-behavior:none;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali","Hind Siliguri","Kalpurush",system-ui,sans-serif;font-size:17px;line-height:1.5;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 h1{margin:0;font-size:1.5rem;line-height:1.25;color:var(--gr)}
@@ -80,7 +81,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #ov{overscroll-behavior:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 #ov[hidden]{display:none}
 .sh{overscroll-behavior:none;background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom,0px))}
-.sheet-x{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:60;width:48px;height:48px;border:1px solid var(--ln);border-radius:50%;background:var(--sf);color:var(--ink);font-size:28px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.25)}.sh-h .x{display:none}.sh-h{position:sticky;top:-14px;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;font-size:1.2rem;margin:-14px -14px 4px;padding:14px 14px 6px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem;margin-bottom:4px}
 .x{background:none;border:0;font-size:1.4rem;min-width:44px;min-height:44px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{margin:0}
@@ -346,7 +347,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 
 <button type="button" class="cbar" id="cbar" data-a="cart" hidden></button>
 <nav class="nav" id="nav" role="tablist"><button type="button" data-a="tab" data-v="pos" aria-selected="true"><span>🛒</span>বিক্রি</button><button type="button" data-a="tab" data-v="day" aria-selected="false"><span>📅</span>দৈনিক হিসাব</button><button type="button" data-a="tab" data-v="items" aria-selected="false"><span>📦</span>মালামাল</button><button type="button" data-a="tab" data-v="baki" aria-selected="false"><span>📒</span>বাকি খাতা</button><button type="button" data-a="tab" data-v="memo" aria-selected="false"><span>🧾</span>বিলিং</button><button type="button" data-a="tab" data-v="contacts" aria-selected="false"><span>📇</span>যোগাযোগ</button></nav>
-<div id="ov" hidden><button type="button" class="sheet-x" data-a="close" aria-label="বন্ধ করুন">×</button><div class="sh" id="shc" role="dialog" aria-modal="true"></div></div>
+<div id="ov" hidden><div class="sh" id="shc" role="dialog" aria-modal="true"></div></div>
 <datalist id="custs"></datalist>
 <datalist id="sups"></datalist>
 <datalist id="khs"></datalist>
