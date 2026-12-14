@@ -11,15 +11,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js">
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
 <script>
 window.__billFirebaseLayer=true;
 window.__billLayerReady=new Promise(r=>window.__billLayerResolve=r);
 window.claude={use:async n=>{await window.__billLayerReady;return window.__billClaude.use(n)}};
 window.imgUrl=id=>window.__billImgUrl?window.__billImgUrl(id):'';
 window.photoBlob=async id=>{await window.__billLayerReady;return window.__billPhotoBlob(id)};
-try{const x=JSON.parse(localStorage.getItem('billInstantSession')||'null');if(x&&x.profile)window.shopProfile=x.profile}catch(e){}
+try{const x=JSON.parse(localStorage.getItem('billInstantSession')||'null');if(x){window.__billUid=x.uid;if(x.profile)window.shopProfile=x.profile}}catch(e){}
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -1451,7 +1449,23 @@ async function backupAll(){
 $('#bkbtn').addEventListener('click',backupAll);
 
 /* ---------- start ---------- */
+let dataCacheTimer=0;
+function loadDataCache(){
+  try{
+    const uid=window.__billUid;if(!uid)return;
+    const x=JSON.parse(localStorage.getItem('billDataCache:'+uid)||'null');if(!x)return;
+    for(const k of Object.keys(S))if(Array.isArray(x[k]))S[k]=x[k];
+    _bk=null;
+  }catch(e){}
+}
+function saveDataCache(){
+  clearTimeout(dataCacheTimer);
+  dataCacheTimer=setTimeout(()=>{
+    try{const uid=window.__billUid;if(uid)localStorage.setItem('billDataCache:'+uid,JSON.stringify(S))}catch(e){}
+  },800);
+}
 async function init(){
+  loadDataCache();
   applyProfile();setArot({});render();
   let db=null,user=null;
   try{db=await claude.use('db')}catch(e){}
@@ -1464,7 +1478,7 @@ async function init(){
   }
   for(const k of ['products','moves','entries','memos','contacts','running','cash']){
     col[k]=db.collection(k);
-    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;queueRender()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
+    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;queueRender();saveDataCache()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
   }
   arotRef=db.doc('settings/arot');
   arotRef.onSnapshot(s=>{setArot(s.exists?(s.data()||{}):{})},()=>{});
@@ -1474,6 +1488,6 @@ async function init(){
 }
 init();
 </script>
-<script src="layer2.js?v=20251215-3"></script>
+<script src="layer2.js?v=20251215-4"></script>
 </body>
 </html>

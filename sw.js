@@ -1,5 +1,5 @@
-const CACHE = 'bill-instant-v3';
-const CORE = ['./', 'index.html', 'layer2.js?v=20251215-3', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'bill-instant-v4';
+const CORE = ['./', 'index.html', 'layer2.js?v=20251215-4', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

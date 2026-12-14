@@ -44,7 +44,7 @@ let FS = null, AUTH = null, ME = null, PROFILE = null;
 const SESSION_KEY = 'billInstantSession';
 const readSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return x && x.uid && x.profile && x.profile.shopName ? x : null; } catch (e) { return null; } };
 const saveSession = () => { try { if (ME && PROFILE && !PROFILE.__provisional) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
-const clearSession = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} };
+const clearSession = () => { try { const x=readSession(); if(x)localStorage.removeItem('billDataCache:'+x.uid); localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 const cachedSession = readSession();
 const hasSavedLogin = !!cachedSession || (() => { try { return !!localStorage.getItem('akramEmail'); } catch (e) { return false; } })();
 
@@ -95,7 +95,7 @@ let started = false;
 async function startApp(user, profile) {
   const blocked = profileBlocked(profile);
   if (blocked) { gateMsg(blocked); setGate('blocked'); return; }
-  ME = user; PROFILE = profile;
+  ME = user; PROFILE = profile; window.__billUid = user.uid;
   window.shopProfile = profile;
   saveSession();
   setGate('off');
@@ -420,7 +420,7 @@ domReady.then(() => {
   };
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-3').catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=20251215-4').catch(() => {}));
 ready.then(() => setTimeout(() => {
   const s = $('#stor');
   if (s) s.textContent = 'ডেটা ক্লাউডে (Firebase) জমা থাকে, সব ডিভাইসে একই খাতা দেখা যায়।';
