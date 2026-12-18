@@ -1005,7 +1005,10 @@ function renderDk(){
     ${(P.end>0&&(P.pay>0||P.jer))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(P.end)}/-</div></div>`:''}
     ${nx?`<div class='pkx red'>${esc(fdate(nx))} তারিখে গেলো</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
-  const html=[...act,...rest,...auto].filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
+  const dkAll=[...act,...rest,...auto],dkMeta={};
+  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d);dkMeta[n]={red:P.pay>0?1:0,rows:D.rows.length,tot:Math.abs(P.end)||Math.abs(P.sale)||0,i}});
+  dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
+  const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
   const dl=(()=>{try{return new Date(d+'T00:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long'})+', '+new Date(d+'T00:00:00').toLocaleDateString(LOC,{year:'numeric'})}catch(e){return d}})();
   el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd'>${esc(dl)}</span><input type='date' id='dkdate2' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' data-a='dkd2' data-v='1' aria-label='পরের দিন'>›</button></div>
   <div class='dksr noprint'><input type='search' id='dkq' value='${esc(st.dkq||'')}' placeholder='🔍 নাম দিয়ে খুঁজুন' autocomplete='off' aria-label='নাম খুঁজুন'></div>
