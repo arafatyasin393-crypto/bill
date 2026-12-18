@@ -509,6 +509,19 @@ html:not(.d3) .im{transform-style:flat!important;transition:none!important}html:
 .gb small{font-size:.58rem;overflow:hidden}
 @media (min-width:700px){.xg .total .big{font-size:clamp(1.3rem,2.2vw,2rem)}}
 .ctl input.qr{flex:1;min-width:0;width:auto;font-size:1.15rem;font-weight:700;padding-right:36px}
+
+#qrkbd{position:fixed;left:0;right:0;bottom:0;z-index:999;background:#10261a;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.45);display:none}
+#qrkbd.on{display:block}
+#qrkbd .krow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+#qrkbd button{min-height:56px;font-size:1.6rem;font-weight:800;border:0;border-radius:12px;background:#fff;color:#10261a;cursor:pointer;font-family:inherit}
+#qrkbd button.kx{background:#0b6e2d;color:#fff;font-size:2rem}
+#qrkbd button.kdel{background:#f3d9d9;color:#8b1a1a}
+#qrkbd button.kok{background:#e8f5ec;color:#0b6e2d;font-size:1rem;white-space:nowrap}
+#qrkbd button.kbill{background:#0b6e2d;color:#fff;font-size:1.15rem;grid-column:span 2}
+#qrkbd button:active{transform:scale(.97)}
+body.qrkbd-open .sheetbar{bottom:calc(var(--qkbh,280px) - 14px)!important}
+@media(min-width:700px){#qrkbd{left:50%;right:auto;transform:translateX(-50%);width:520px;border-radius:18px 18px 0 0}}
+.ctl button.xbtn{flex:0 0 auto;min-width:52px;min-height:52px;font-size:1.9rem;font-weight:800;line-height:1;color:#fff;background:#0b6e2d;border:2px solid #0b6e2d;border-radius:12px;cursor:pointer}
 .sheetbar{position:sticky;bottom:-14px;z-index:12;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px -14px -14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--grad,var(--gr));color:var(--gi,#fff);font-weight:800;font-size:1.1rem;box-shadow:0 -4px 14px rgba(0,0,0,.25);cursor:pointer;border:0;width:calc(100% + 28px);text-align:left;font-family:inherit}
 body.kbd .sheetbar{bottom:calc(var(--kbv,0px) - 14px)}
 @media(min-width:700px){.sheetbar{bottom:-14px;border-radius:0 0 18px 18px}}
@@ -1864,7 +1877,7 @@ function renderCartBar(){
 const stockQty=l=>{const p=prod(l.pid);if(!p||!l.unit||l.unit===p.unit)return l.qty;const pb=p.perBag||0;if(l.unit==='বস্তা'&&p.unit==='কেজি'&&pb>0)return r4(l.qty*pb);if(l.unit==='কেজি'&&p.unit==='বস্তা'&&pb>0)return r4(l.qty/pb);return l.qty};
 const parseQR=(v,oldRate,oldQty)=>{const t=String(v==null?'':v).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\u066c]/g,'').trim();if(!t)return{q:0,r:oldRate||0};const p=t.split(/[×xX*✕]/);if(p.length>1){const r=num(p[0]),q=num(p[1]);return{r:r>=0&&p[0].trim()!==''?r:(oldRate||0),q:q>0?q:(p[1].trim()===''?oldQty||0:0)}}const q=num(p[0]);return{q:q>0?q:0,r:oldRate||0}};
 function cartRows(){
-  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';const bg=hasBag(p),sp=bg?splitQ(p.unit,c.qty,p.perBag):null;return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> ${bg?`<span class='mu'>${esc(p.unit)}</span>`:`<select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select>`}${bg?`<div class='ctl'><button type='button' data-a='dec' data-n='${i}' aria-label='কমান'>−</button><input type='text' inputmode='decimal' data-i='bags' data-n='${i}' value='${sp.b||''}' aria-label='বস্তা' style='width:58px'><span class='mu'>বস্তা</span><input type='text' inputmode='decimal' data-i='kgs' data-n='${i}' value='${sp.k||''}' aria-label='কেজি' style='width:58px'><span class='mu'>কেজি</span><button type='button' data-a='inc' data-n='${i}' aria-label='বাড়ান'>+</button></div><div class='ctl'><span class='mu'>দর (প্রতি ${esc(p.unit)})</span><input type='text' inputmode='decimal' data-i='rate' data-n='${i}' value='${c.rate||''}' aria-label='দর'></div>`:`<div class='ctl'><button type='button' data-a='dec' data-n='${i}' aria-label='কমান'>−</button><input type='text' inputmode='decimal' class='qr' data-i='qr' data-n='${i}' value='${c.qty?((c.rate||'')+'×'+c.qty):''}' placeholder='দাম×ওজন (যেমন 45×16)' aria-label='দাম গুণ ওজন'><button type='button' data-a='inc' data-n='${i}' aria-label='বাড়ান'>+</button></div>`}${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
+  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';const bg=hasBag(p),sp=bg?splitQ(p.unit,c.qty,p.perBag):null;return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> ${bg?`<span class='mu'>${esc(p.unit)}</span>`:`<select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select>`}${bg?`<div class='ctl'><button type='button' data-a='dec' data-n='${i}' aria-label='কমান'>−</button><input type='text' inputmode='decimal' data-i='bags' data-n='${i}' value='${sp.b||''}' aria-label='বস্তা' style='width:58px'><span class='mu'>বস্তা</span><input type='text' inputmode='decimal' data-i='kgs' data-n='${i}' value='${sp.k||''}' aria-label='কেজি' style='width:58px'><span class='mu'>কেজি</span><button type='button' data-a='inc' data-n='${i}' aria-label='বাড়ান'>+</button></div><div class='ctl'><span class='mu'>দর (প্রতি ${esc(p.unit)})</span><input type='text' inputmode='decimal' data-i='rate' data-n='${i}' value='${c.rate||''}' aria-label='দর'></div>`:`<div class='ctl'><button type='button' data-a='dec' data-n='${i}' aria-label='কমান'>−</button><input type='text' inputmode='none' class='qr' data-i='qr' data-n='${i}' value='${c.qty?((c.rate||'')+'×'+c.qty):''}' placeholder='দাম×ওজন (যেমন 45×16)' aria-label='দাম গুণ ওজন'><button type='button' data-a='inc' data-n='${i}' aria-label='বাড়ান'>+</button></div>`}${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
 function cartSheet(){
   const rows=cartRows();
   const tg=st.rbTarget&&S.running.find(x=>x.id===st.rbTarget),tgBtn=tg?`<button type='button' class='btn full' data-a='rbaddto' data-id='${esc(tg.id)}' style='margin:0 0 6px;min-height:56px;background:linear-gradient(135deg,#f0922b,#d1431f);color:#fff'>✅ ${esc(tg.customer)}-এর ${tg.jdir==='owe'?'চালানে':'বিলে'} যোগ করুন</button><div class='mu' style='margin-bottom:8px'>মালের পরিমাণ ও দর লিখে উপরের বাটন চাপুন। নিচের নাম, জমা ইত্যাদি ঘর লাগবে না।</div>`:'';
@@ -2466,6 +2479,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='new'){if(st.draft&&st.arm!=='new'){st.arm='new';b.textContent='নিশ্চিত? সেভ ছাড়া স্লিপ মুছে যাবে';b.classList.add('arm');return}st.arm=null;st.draft=null;st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';closeSheet();render();setTab('pos')}
   else if(a==='arot'){if(st.canWrite){$('#arotF').hidden=false;$('#arotIn1').focus()}}
 });
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a=xins]');if(!b)return;ev.preventDefault();const inp=b.closest('.ctl').querySelector('input.qr');if(!inp)return;inp.focus({preventScroll:true});let v=inp.value,st0=inp.selectionStart==null?v.length:inp.selectionStart,en=inp.selectionEnd==null?st0:inp.selectionEnd;if(!/[×xX*]/.test(v)){inp.value=v.slice(0,st0)+'×'+v.slice(en);const pos=st0+1;try{inp.setSelectionRange(pos,pos)}catch(e){}inp.dispatchEvent(new Event('input',{bubbles:true}))}else{const pos=v.search(/[×xX*]/)+1;try{inp.setSelectionRange(pos,pos)}catch(e){}}},true);
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='dkdate'){if(t.value){st.dkd=t.value;openSheet(dkSheet())}}
@@ -2694,5 +2708,32 @@ document.getElementById('bkopen').onclick=function(){
 <script src="layer2.js?v=20251218-1"></script>
 <style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:49px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
+
+<script>
+(function(){
+ var kb=document.createElement('div');kb.id='qrkbd';kb.setAttribute('aria-label','দাম গুণ ওজন কিবোর্ড');
+ var rows=[['1','2','3','×'],['4','5','6','⌫'],['7','8','9','.'],['ঠিক আছে','0','বিল করুন']];
+ kb.innerHTML=rows.map(function(r){return '<div class="krow">'+r.map(function(k){
+   var cls=k==='×'?'kx':k==='⌫'?'kdel':k==='ঠিক আছে'?'kok':k==='বিল করুন'?'kbill':'';
+   return '<button type="button" class="'+cls+'" data-k="'+k+'" tabindex="-1">'+k+'</button>'}).join('')+'</div>'}).join('');
+ document.body.appendChild(kb);
+ var cur=null;
+ function show(inp){cur=inp;kb.classList.add('on');document.body.classList.add('qrkbd-open');document.documentElement.style.setProperty('--qkbh',kb.offsetHeight+'px')}
+ function hide(){kb.classList.remove('on');document.body.classList.remove('qrkbd-open');cur=null}
+ document.addEventListener('focusin',function(e){if(e.target.classList&&e.target.classList.contains('qr'))show(e.target)});
+ document.addEventListener('focusout',function(e){if(e.target.classList&&e.target.classList.contains('qr'))setTimeout(function(){if(!kb.contains(document.activeElement)&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('qr')))hide()},80)});
+ function ins(txt){if(!cur)return;var v=cur.value,s=cur.selectionStart==null?v.length:cur.selectionStart,en=cur.selectionEnd==null?s:cur.selectionEnd;
+   if(txt==='×'&&/[×xX*]/.test(v)){var p=v.search(/[×xX*]/)+1;try{cur.setSelectionRange(p,p)}catch(e){}return}
+   cur.value=v.slice(0,s)+txt+v.slice(en);var pos=s+txt.length;try{cur.setSelectionRange(pos,pos)}catch(e){}
+   cur.dispatchEvent(new Event('input',{bubbles:true}))}
+ kb.addEventListener('pointerdown',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();var k=b.dataset.k;
+   if(!cur)return;cur.focus({preventScroll:true});
+   if(k==='⌫'){var v=cur.value,s=cur.selectionStart==null?v.length:cur.selectionStart,en=cur.selectionEnd==null?s:cur.selectionEnd;
+     if(s===en&&s>0)s--;cur.value=v.slice(0,s)+v.slice(en);try{cur.setSelectionRange(s,s)}catch(e){}cur.dispatchEvent(new Event('input',{bubbles:true}))}
+   else if(k==='ঠিক আছে'){var c=cur;hide();c.blur()}
+   else if(k==='বিল করুন'){var bar=document.querySelector('.sheetbar');hide();if(bar)bar.click()}
+   else ins(k)});
+})();
+</script>
 </body>
 </html>
