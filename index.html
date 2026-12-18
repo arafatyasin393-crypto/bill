@@ -84,7 +84,8 @@ body.kbd .pkfab{display:none!important}body.kbd .wrap{padding-bottom:120px}@medi
 #ov[hidden]{display:none}
 .sh{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom,0px))}
 .sh-h{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem;margin-bottom:4px}
-.x{background:none;border:0;font-size:1.4rem;min-width:44px;min-height:44px}
+.x{background:none;border:0;font-size:1.4rem;min-width:44px;min-height:44px;color:inherit}
+.sh-h b{min-width:0}.sh-h .x{flex:0 0 auto}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{margin:0}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -771,7 +772,7 @@ function groups(kind){
 
 /* ---------- sheet ---------- */
 function bkStash(){const b=document.getElementById('bkbox'),w=document.querySelector('.wrap');if(b&&w&&b.parentNode!==w){b.hidden=true;w.appendChild(b)}}
-function openSheet(h){bkStash();$('#shc').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden'}
+function openSheet(h){bkStash();$('#shc').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden';const sh=$('#shc');if(sh){sh.scrollTop=0;requestAnimationFrame(()=>{sh.scrollTop=0})}}
 function chMemSave(){
   if(!st.chal||st.chSaved)return;
   const m=st.chMem||(st.chMem={});
@@ -1875,7 +1876,7 @@ function autoJer(){
   if(st.jerAuto&&st.jerFor!==n){st.jer='';st.jerd='';st.jerAuto=false;const a0=$('#jer'),b0=$('#jerd');if(a0)a0.value='';if(b0)b0.value=''}
   if(g&&g.due!==0&&!st.jer){st.jerAuto=true;st.jerFor=n;st.jer=String(Math.abs(g.due));st.jdir=g.due>0?'get':'owe';st.jerd=g.last||'';const a=$('#jer'),b=$('#jerd');if(a)a.value=st.jer;if(b)b.value=st.jerd;const r=document.querySelector(`input[name=jd][value=${st.jdir}]`);if(r)r.checked=true;updSum()}
 }
-function openCart(){autoJer();openSheet(cartSheet());updSum();setTimeout(()=>{const f=document.querySelector('.sh .cl input[data-i]');if(f)f.focus()},120)}
+function openCart(){autoJer();openSheet(cartSheet());updSum();setTimeout(()=>{const f=document.querySelector('.sh .cl input[data-i]');if(f)f.focus({preventScroll:true})},120)}
 function updSum(){
   if(st.chal&&$('#csum')){chalanSum();return}
   if(st.dbl&&$('#dsum')){dbillSum();return}
@@ -2338,7 +2339,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='qtile'){qTile(b.dataset.pid)}
   else if(a==='qnewp'){st.qNew=true;openSheet(productSheet(null))}
   else if(a==='qclr'){st.qsel=[];st.chMem={};st.chDraft=null;st.chLastId=null;if(st.rbCarts&&st.qBill)delete st.rbCarts[st.qBill];renderRb()}
-  else if(a==='qgo'){const ids=(st.qsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.chDraft&&st.chDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);if(k>=0)return od.splice(k,1)[0];const m=(st.chMem||{})[id];return m?{pid:id,qty:m.qty||0,rate:(m.rate>=0?m.rate:prod(id).price),...(m.u?{u:m.u}:{})}:{pid:id,qty:0,rate:prod(id).price}});openSheet(chalanSheet());st.chal=true;if(st.chLastId&&st.chDraft)st.chEditId=st.chLastId;{const f=(st.chDraft&&st.chDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();chalanSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus()},60)}
+  else if(a==='qgo'){const ids=(st.qsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.chDraft&&st.chDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);if(k>=0)return od.splice(k,1)[0];const m=(st.chMem||{})[id];return m?{pid:id,qty:m.qty||0,rate:(m.rate>=0?m.rate:prod(id).price),...(m.u?{u:m.u}:{})}:{pid:id,qty:0,rate:prod(id).price}});openSheet(chalanSheet());st.chal=true;if(st.chLastId&&st.chDraft)st.chEditId=st.chLastId;{const f=(st.chDraft&&st.chDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();chalanSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
   else if(a==='chgo')chalanGo(false);
   else if(a==='chpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),net=r2(cartTotal()-g('#chl')-g('#chf')-g('#chj')),e=$('#chpa');if(e){e.value=net>0?String(net):'';chalanSum()}}
   else if(a==='chclr'){const e=$('#chpa'),d=$('#chpd');if(e)e.value='';if(d)d.value='';chalanSum()}
@@ -2372,7 +2373,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dper'){st.dper=b.dataset.v;renderExtra()}
   else if(a==='dtile'){const p=prod(b.dataset.pid);if(p){(st.dsel||(st.dsel=[])).push(p.id);renderRb()}}
   else if(a==='dclr'){st.dsel=[];renderRb()}
-  else if(a==='dgo'){const ids=(st.dsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.dDraft&&st.dDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);return k>=0?od.splice(k,1)[0]:{pid:id,qty:0,rate:prod(id).price,date:today()}});st.dated=true;openSheet(dbillSheet());st.dbl=true;{const f=(st.dDraft&&st.dDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();dbillSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus()},60)}
+  else if(a==='dgo'){const ids=(st.dsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.dDraft&&st.dDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);return k>=0?od.splice(k,1)[0]:{pid:id,qty:0,rate:prod(id).price,date:today()}});st.dated=true;openSheet(dbillSheet());st.dbl=true;{const f=(st.dDraft&&st.dDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();dbillSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
   else if(a==='dpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),all=r2(cartTotal()+g('#dbj')),e=$('#dpa');if(e){e.value=all>0?String(all):'';dbillSum()}}
   else if(a==='dpclr'){const e=$('#dpa'),d=$('#dpd');if(e)e.value='';if(d)d.value='';dbillSum()}
   else if(a==='dsave')dbillView(false);
@@ -2381,7 +2382,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dback')dbillBack();
   else if(a==='rbnewp'){st.rbReturn=id;st.rbPend=st.cart.slice();openSheet(productSheet(null))}
   else if(a==='alack'){ackAlert(b.dataset.key);closeSheet();setTab(b.dataset.tab);if(b.dataset.dk){st.dkd=today();openSheet(dkSheet())}}
-  else if(a==='rbtile'){const p=prod(b.dataset.pid);if(p){st.cart.push({pid:p.id,qty:0,rate:p.price});rbCartRefresh();const rows=document.querySelectorAll('#rbcart .cl');const last=rows[rows.length-1];if(last){const f=last.querySelector('input');if(f)f.focus()}}}
+  else if(a==='rbtile'){const p=prod(b.dataset.pid);if(p){st.cart.push({pid:p.id,qty:0,rate:p.price});rbCartRefresh();const rows=document.querySelectorAll('#rbcart .cl');const last=rows[rows.length-1];if(last){const f=last.querySelector('input');if(f)f.focus({preventScroll:true})}}}
   else if(a==='rbpickx'){st.rbTarget='';st.cart=[];renderPos();renderCartBar()}
   else if(a==='rbaddto'){rbAddTo(id)}
   else if(a==='rbchal'){const r=S.running.find(x=>x.id===id);if(r)showDoc('চালান',r.jdir==='owe'?rbChalanHTML(r):challanHTML(r),'chalan-'+r.customer.replace(/\s+/g,'-'))}
@@ -2501,7 +2502,7 @@ document.addEventListener('submit',async ev=>{
       saved.forEach(c=>{cnt[c.pid]=(cnt[c.pid]||0)+1});
       (st.qsel||[]).forEach(id=>{const pp=prod(id);if(!pp)return;if(cnt[id]>0)cnt[id]--;else add.push({pid:id,qty:0,rate:pp.price})});
       st.rbCarts=st.rbCarts||{};st.rbCarts[nr.id]=saved.concat(add);
-      renderRb();openSheet(rbSheet(nr));st.rbid=nr.id;setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus()},60)
+      renderRb();openSheet(rbSheet(nr));st.rbid=nr.id;setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)
     }catch(e){fmsg('#qrmsg','সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}
   }else if(f.id==='dkf'){
     const name=$('#dkn').value.trim().replace(/\s+/g,' ');if(!name){fmsg('#dkm','নাম লিখুন।','err');return}
