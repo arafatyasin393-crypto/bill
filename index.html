@@ -2093,19 +2093,21 @@ async function slipFontCss(){
 }
 async function slipPng(html,w0,wide){
   let fontCss='';try{fontCss=await slipFontCss()}catch(e){}
-  const css=`.sx{background:#fff;color:#000;padding:18px;box-sizing:border-box;font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:22px;line-height:1.45}.sx .rc{color:#000;font-size:22px;line-height:1.45}.sx .rh{text-align:center}.sx .rl{border-top:2px dashed #000;margin:10px 0}.sx .rr{display:flex;justify-content:space-between;gap:12px}.sx .ri{margin:8px 0}.sx.wide .rc{zoom:1.35}.sx .items2{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}.sx{font-weight:600}.sx b{font-weight:700}.sx .rc{font-size:25px}.sx .rh div{font-size:21px}.sx .rh .nm{font-size:36px;line-height:1.25;margin-bottom:4px}.sx .rh .sb{font-size:24px;margin-top:6px}.sx .rc{container-type:inline-size}.sx .rh .pl{font-size:21px;font-size:min(22px,4cqw);white-space:nowrap}.sx .rr>span:first-child,.sx .rr>b:first-child{font-size:25px}.sx .rr>span:last-child,.sx .rr>b:last-child{font-size:30px}`;
-  /* Download image: widen as needed so even a long slip fills the phone
-     screen width in the gallery (no black sides). Print keeps w0 exactly. */
-  let w=wide?Math.round(w0*1.7):w0,h=0;
-  for(let i=0;i<3;i++){
-    const host=document.createElement('div');host.className='sx'+(wide?' wide':'');host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px';
-    host.innerHTML='<style>'+fontCss+css+'</style>'+html;document.body.appendChild(host);if(wide){const ris=[...host.querySelectorAll('.ri')];if(ris.length>6){const g=document.createElement('div');g.className='items2';ris[0].before(g);ris.forEach(e=>g.appendChild(e))}}
-    h=host.scrollHeight;document.body.removeChild(host);
-    if(!wide||w/h>=0.52)break;
-    w=Math.ceil(h*0.52);
+  /* Download image = exactly the page slip: one column, same order/labels.
+     Never split items into two columns. For a long slip widen the canvas
+     and scale the type part-way with it, so it fills the phone width with
+     no black sides while the text stays big and bold. Print keeps w0. */
+  const cssFor=z=>{const p=n=>Math.round(n*z*10)/10;return `.sx{background:#fff;color:#000;padding:${p(18)}px;box-sizing:border-box;font-family:'Noto Sans Bengali','Hind Siliguri',sans-serif;font-size:${p(22)}px;line-height:1.45;font-weight:600}.sx .rc{color:#000;font-size:${p(25)}px;line-height:1.45;container-type:inline-size}.sx b{font-weight:700}.sx .rh{text-align:center}.sx .rh div{font-size:${p(21)}px}.sx .rh .nm{font-size:${p(36)}px;line-height:1.25;margin-bottom:${p(4)}px}.sx .rh .sb{font-size:${p(24)}px;margin-top:${p(6)}px}.sx .rh .pl{font-size:${p(21)}px;font-size:min(${p(22)}px,4cqw);white-space:nowrap}.sx .rl{border-top:${p(2)}px dashed #000;margin:${p(10)}px 0}.sx .rr{display:flex;justify-content:space-between;gap:${p(12)}px}.sx .ri{margin:${p(8)}px 0}.sx .rr>span:first-child,.sx .rr>b:first-child{font-size:${p(25)}px}.sx .rr>span:last-child,.sx .rr>b:last-child{font-size:${p(30)}px}`};
+  const measure=(w,z)=>{const host=document.createElement('div');host.className='sx';host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px';host.innerHTML='<style>'+fontCss+cssFor(z)+'</style>'+html;document.body.appendChild(host);const h=host.scrollHeight;document.body.removeChild(host);return h};
+  let w=w0,z=1,h=measure(w,z);
+  if(wide&&w/h<0.47){
+    w=Math.ceil(Math.pow(0.47*h,2)/w0);
+    z=Math.sqrt(w/w0);
+    h=measure(w,z);
+    if(w/h<0.47){w=Math.ceil(h*0.47);h=measure(w,z)}
   }
-  const host=document.createElement('div');host.className='sx'+(wide?' wide':'');host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px';
-  host.innerHTML='<style>'+fontCss+css+'</style>'+html;document.body.appendChild(host);if(wide){const ris=[...host.querySelectorAll('.ri')];if(ris.length>6){const g=document.createElement('div');g.className='items2';ris[0].before(g);ris.forEach(e=>g.appendChild(e))}}
+  const host=document.createElement('div');host.className='sx';host.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px';
+  host.innerHTML='<style>'+fontCss+cssFor(z)+'</style>'+html;document.body.appendChild(host);
   h=host.scrollHeight;
   const cl=host.cloneNode(true);cl.style.cssText='width:'+w+'px';
   const xml=new XMLSerializer().serializeToString(cl);
