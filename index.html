@@ -1755,15 +1755,16 @@ function chalanDoc(){
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return false}
   const name=($('#chn').value||'').trim().replace(/\s+/g,' ');
   const gn=n=>Math.max(num(($(n)||{}).value)||0,0),r={customer:name||'—',phone:($('#chp').value||'').trim()||(name?phoneOf(name):''),lines,date:$('#chd').value||today(),lab:gn('#chl'),fare:gn('#chf'),jer:gn('#chj'),jerDate:gn('#chj')>0?($('#chjd').value||''):'',pa:gn('#chpa')};
-  st.cur=null;st.doc={html:chalanBillHTML(r),name:'chalan-'+(name||'x').replace(/\s+/g,'-')};
+  st.cur=null;st.doc={html:chalanBillHTML(r),name:'chalan-'+(name||'x').replace(/\s+/g,'-'),src:'chalan'};
   $('#rcpt').innerHTML=st.doc.html;$('#rcpt').style.width=st.w;return true;
 }
+const chKey=()=>{try{return JSON.stringify({c:(st.cart||[]).map(c=>({p:c.pid,q:c.qty,r:c.rate,u:c.u||''})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])})}catch(e){return ''}};
 async function chalanPrint(){
   if(!chalanDoc())return;
-  if(!st.chSaved||st.chEditId){const id=await chalanSave(false);if(!id)return;const e=$('#cmsg');if(e){e.textContent='✓ চালান সেভ হয়েছে';e.className='msg ok'}}
+  if(!await autoSavePrint())return;
   btPrint();
 }
-function chalanImg(){if(chalanDoc())dlImage()}
+async function chalanImg(){if(chalanDoc()&&await autoSavePrint())dlImage()}
 async function chalanSave(payAll){
   const msg=t=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg err'}};
   const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
@@ -1775,7 +1776,7 @@ async function chalanSave(payAll){
   const doc={customer:name,phone:$('#chp').value.trim()||phoneOf(name),lines:nl,pays:amt>0?[{amount:amt,date:pd,ts}]:[],jer,jdir:'owe',jerDate:jer>0?($('#chjd').value||''):'',lab,fare,date,ts};
   try{
     let ref;if(st.chEditId){ref={id:st.chEditId};await col.running.doc(st.chEditId).set(doc);st.chEditId=null}else ref=await col.running.add(doc);
-    st.chSaved=ref.id;st.chLastId=ref.id;st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};if(payAll){st.chDraft=null;st.chMem={};st.qsel=[];st.chLastId=null;st.chname='';{const e=$('#chname');if(e)e.value=''}}render();renderRb();
+    st.chSaved=ref.id;st.chLastId=ref.id;st.chKey=chKey();st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};if(payAll){st.chDraft=null;st.chMem={};st.qsel=[];st.chLastId=null;st.chname='';{const e=$('#chname');if(e)e.value=''}}render();renderRb();
     return ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।');return null}
 }
@@ -1910,8 +1911,8 @@ function printNow(){
 }
 function printImg(){
   const r=buildRec(true);if(!r)return;
-  st.cur=r;st.draft=null;r.no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
-  st.doc={html:receiptHTML(r),name:'memo-'+r.no};$('#rcpt').innerHTML=st.doc.html;$('#rcpt').style.width=st.w;
+  st.cur=r;st.draft=r;r.no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
+  st.doc={html:receiptHTML(r),name:'memo-'+r.no,src:'memo'};$('#rcpt').innerHTML=st.doc.html;$('#rcpt').style.width=st.w;
   dlImage();
 }
 const inLedger=n=>n&&n!=='নগদ গ্রাহক'&&groups().some(x=>x.name===n);
@@ -1921,8 +1922,30 @@ async function memoLedger(rec,mid){
   else{if(rec.total>0)adds.push({...base,type:'sale',amount:rec.total});if(rec.paid>0)adds.push({...base,date:rec.paidDate||rec.date,type:'pay',amount:rec.paid});if((rec.gave||0)>0)adds.push({...base,type:'gave',amount:rec.gave})}
   await Promise.all(adds.map(e=>col.entries.add(e)));
 }
+async function autoSavePrint(){
+  if(st._autoSaving)return st._autoSaving;
+  st._autoSaving=(async()=>{
+    if(st.draft&&st.doc&&String(st.doc.name||'').startsWith('memo-')){const id=await saveMemo();return !!id}
+    if(st.doc&&st.doc.src==='chalan'&&$('#chn')){
+      if(!st.chSaved||st.chEditId||chKey()!==st.chKey){
+        if(st.chSaved&&!st.chEditId)st.chEditId=st.chSaved;
+        const id=await chalanSave(false);if(!id)return false;
+        const e=$('#cmsg');if(e){e.textContent='✓ চালান সেভ হয়েছে';e.className='msg ok'}
+        if(st.doc)st.doc.src='chalan';
+      }
+    }
+    return true;
+  })();
+  try{return await st._autoSaving}finally{st._autoSaving=null}
+}
 async function saveMemo(o){
-  o=o||{};const rec=st.draft;if(!rec)return;
+  o=o||{};const rec=st.draft;if(!rec)return null;
+  if(rec.id){if(!o.khata)showSlip(rec,true);return rec.id}
+  if(st._msaving)return st._msaving;
+  st._msaving=saveMemo0(o);try{return await st._msaving}finally{st._msaving=null}
+}
+async function saveMemo0(o){
+  o=o||{};const rec=st.draft;if(!rec)return null;
   const say=(t,c)=>{const e=$(o.khata?'#cmsg':'#rmsg');if(e){e.textContent=t;e.className='msg '+c}};
   rec.no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
   const date=rec.date,led=rec.customer!=='নগদ গ্রাহক'&&(inLedger(rec.customer)||isDaily(rec.customer)||o.khata||($('#svled')&&$('#svled').checked));
@@ -1931,9 +1954,10 @@ async function saveMemo(o){
     await Promise.all(rec.items.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
     if(led)await memoLedger(rec,ref.id);
     st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';
-    if(o.khata){closeSheet();setTab('dk');st.dkd=rec.date;render();return}
-    render();showSlip(rec,true);
-  }catch(e){say('সেভ হয়নি। আবার চেষ্টা করুন।','err')}
+    st.draft=null;
+    if(o.khata){closeSheet();setTab('dk');st.dkd=rec.date;render();return ref.id}
+    render();showSlip(rec,true);return ref.id;
+  }catch(e){say('সেভ হয়নি। আবার চেষ্টা করুন।','err');return null}
 }
 async function deleteMemo(m){
   try{
@@ -1975,7 +1999,7 @@ function receiptFile0(html,title){
 }
 function showDoc(title,html,name,extra){
   setTimeout(()=>{if(st.doc)slipPng(st.doc.html,st.w==='48mm'?384:576).catch(()=>{})},200);
-  st.doc={html,name};$('#rcpt').innerHTML=html;$('#rcpt').style.width=st.w;
+  st.doc={html,name,src:(st.doc&&st.doc.html===html&&st.doc.name===name)?st.doc.src:undefined};$('#rcpt').innerHTML=html;$('#rcpt').style.width=st.w;
   openSheet(`${head(title)}<div class='paper' style='max-width:${st.w==='48mm'?'240px':'320px'}'>${html}</div>
   <button type='button' class='btn full' data-a='btprint'>🖨 ব্লুটুথ প্রিন্টারে প্রিন্ট (RawBT)</button>
   <button type='button' class='lnk' data-a='dlimg' style='width:100%;margin-top:10px;min-height:46px'>📥 বিল ডাউনলোড (ছবি)</button>
@@ -1988,7 +2012,7 @@ function showDoc(title,html,name,extra){
 function showSlip(m,saved){
   st.cur=m;st.draft=saved?null:m;
   showDoc(saved?'বিল':'স্লিপ',receiptHTML(m),'memo-'+m.no,
-    `${saved?`<div class='msg ok'>✓ এই বিল সেভ করা আছে</div>`:`${inLedger(m.customer)?`<div class='msg ok' style='margin-top:12px'>✓ এই গ্রাহকের বাকি খাতা আছে, সেভ করলে খাতা বিলের সাথে নিজে আপডেট হবে</div>`:(m.customer!=='নগদ গ্রাহক'?`<label style='display:flex;gap:10px;align-items:center;margin-top:12px'><input type='checkbox' id='svled'>বাকির খাতায়ও লিখুন (চাইলে টিক দিন)</label>`:'')}<button type='button' class='btn full' data-a='msave' style='margin-top:10px'>💾 সেভ করুন</button><div class='mu' style='margin-top:6px'>সেভ করলে বিলের তালিকায় থাকবে ও স্টক কমবে। যাদের বাকি খাতা আছে তাদের খাতা নিজে আপডেট হবে, অন্যদের জন্য টিক দিলে উঠবে। সেভ না করলে কিছুই লেখা হবে না, শুধু প্রিন্ট হবে।</div><button type='button' class='lnk' data-a='cart' style='width:100%;margin-top:10px;min-height:46px'>✏️ বিলে ফিরে বদলান</button>`}${st.canWrite&&m.customer!=='নগদ গ্রাহক'?`<button type='button' class='lnk' data-a='smsm' style='width:100%;margin-top:10px;min-height:46px'>গ্রাহককে এসএমএস পাঠান</button>`:''}${st.canWrite?`<button type='button' class='lnk' data-a='new' style='width:100%;margin-top:10px;min-height:46px'>${saved?'নতুন বিক্রি শুরু করুন':'নতুন বিক্রি (এই স্লিপ সেভ না করে)'}</button>`:''}${saved&&st.canWrite&&m.id?`<button type='button' class='lnk' data-a='mdelete' data-id='${esc(m.id)}' style='width:100%;margin-top:10px;min-height:46px'>🗑 বিল মুছুন</button>`:''}`);
+    `${saved?`<div class='msg ok'>✓ এই বিল সেভ করা আছে</div>`:`${inLedger(m.customer)?`<div class='msg ok' style='margin-top:12px'>✓ এই গ্রাহকের বাকি খাতা আছে, সেভ করলে খাতা বিলের সাথে নিজে আপডেট হবে</div>`:(m.customer!=='নগদ গ্রাহক'?`<label style='display:flex;gap:10px;align-items:center;margin-top:12px'><input type='checkbox' id='svled'>বাকির খাতায়ও লিখুন (চাইলে টিক দিন)</label>`:'')}<button type='button' class='btn full' data-a='msave' style='margin-top:10px'>💾 সেভ করুন</button><div class='mu' style='margin-top:6px'>সেভ করলে বিলের তালিকায় থাকবে ও স্টক কমবে। যাদের বাকি খাতা আছে তাদের খাতা নিজে আপডেট হবে, অন্যদের জন্য টিক দিলে উঠবে। প্রিন্ট বা ডাউনলোড করলেই বিল নিজে সেভ হয়ে যাবে, আলাদা করে সেভ করতে হবে না।</div><button type='button' class='lnk' data-a='cart' style='width:100%;margin-top:10px;min-height:46px'>✏️ বিলে ফিরে বদলান</button>`}${st.canWrite&&m.customer!=='নগদ গ্রাহক'?`<button type='button' class='lnk' data-a='smsm' style='width:100%;margin-top:10px;min-height:46px'>গ্রাহককে এসএমএস পাঠান</button>`:''}${st.canWrite?`<button type='button' class='lnk' data-a='new' style='width:100%;margin-top:10px;min-height:46px'>${saved?'নতুন বিক্রি শুরু করুন':'নতুন বিক্রি (এই স্লিপ সেভ না করে)'}</button>`:''}${saved&&st.canWrite&&m.id?`<button type='button' class='lnk' data-a='mdelete' data-id='${esc(m.id)}' style='width:100%;margin-top:10px;min-height:46px'>🗑 বিল মুছুন</button>`:''}`);
 }
 const showReceipt=m=>showSlip(m,true);
 const srtD=a=>[...a].sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.ts||0)-(y.ts||0));
@@ -2092,24 +2116,38 @@ async function pngPdf(blob,mm){
   const x=len;put('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
+
+function returnAfterPrint(){
+  const kind=st.chPV?'chalanpv':(st.doc&&st.doc.src==='chalan'?'chalan':(st.doc&&String(st.doc.name||'').startsWith('memo-')&&st.cur?'memo':null));
+  if(!kind)return;
+  const go=()=>{
+    if(kind==='chalanpv'){chalanBack();const e=$('#cmsg');if(e){e.textContent='✓ সেভ হয়েছে, চালানে ফিরে এসেছেন';e.className='msg ok'}}
+    else if(kind==='chalan'){const e=$('#cmsg');if(e){e.textContent='✓ চালান সেভ হয়েছে';e.className='msg ok'}}
+    else if(kind==='memo'&&st.cur){showSlip(st.cur,true)}
+  };
+  if(document.visibilityState==='hidden'){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(go,300)},{once:true})}
+  else setTimeout(()=>{if(document.visibilityState==='hidden'){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(go,300)},{once:true})}else go()},1200);
+}
 async function dlPdf(){
+  if(!await autoSavePrint())return;
   const say=(t,c)=>{const e=rmsgEl()||$('#cmsg');if(e){e.textContent=t;e.className='msg '+c}};
   let d=null;try{d=await claude.use('downloads')}catch(e){}
   if(!d){say('এই ভিউতে ডাউনলোড করা যাচ্ছে না।','err');return}
   say('PDF তৈরি হচ্ছে...','');
   let pdf;
   try{const w=st.w==='48mm';pdf=await pngPdf(await denBlob(await slipPng(st.doc.html,w?384:576)),w?58:80)}catch(e){say('PDF তৈরি হয়নি।','err');return}
-  try{await d.save({filename:fnm(st.doc.name)+'.pdf',data:pdf});say('PDF ডাউনলোড হয়েছে। ফোনের ডাউনলোডে পাবেন।','ok')}
+  try{await d.save({filename:fnm(st.doc.name)+'.pdf',data:pdf});say('PDF ডাউনলোড হয়েছে। ফোনের ডাউনলোডে পাবেন।','ok');returnAfterPrint()}
   catch(e){say(e&&e.code==='declined'?'ডাউনলোড বাতিল করা হয়েছে।':'ডাউনলোড করা যায়নি।','err')}
 }
 async function dlImage(){
+  if(!await autoSavePrint())return;
   const say=(t,c)=>{const e=rmsgEl();if(e){e.textContent=t;e.className='msg '+c}};
   let d=null;try{d=await claude.use('downloads')}catch(e){}
   if(!d){say('এই ভিউতে ডাউনলোড করা যাচ্ছে না।','err');return}
   say('ছবি তৈরি হচ্ছে...','');
   let blob;
   try{blob=await slipPng(st.doc.html,st.w==='48mm'?384:576,true)}catch(e){say('ছবি তৈরি হয়নি। নিচের "প্রিন্টের জন্য ফাইল" ব্যবহার করুন।','err');return}
-  try{await d.save({filename:fnm(st.doc.name)+'.png',data:blob});say('বিল ডাউনলোড হয়েছে। ছবিটা ফোনের গ্যালারি বা ডাউনলোডে পাবেন।','ok')}
+  try{await d.save({filename:fnm(st.doc.name)+'.png',data:blob});say('বিল ডাউনলোড হয়েছে। ছবিটা ফোনের গ্যালারি বা ডাউনলোডে পাবেন।','ok');returnAfterPrint()}
   catch(e){say(e&&e.code==='declined'?'ডাউনলোড বাতিল করা হয়েছে।':'ডাউনলোড করা যায়নি।','err')}
 }
 /* ---------- ব্লুটুথ থার্মাল প্রিন্ট (ESC/POS, RawBT ব্রিজ) ---------- */
@@ -2134,6 +2172,7 @@ async function escposFromBlob(blob,dots,thr){
 }
 function bytesB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 async function btPrint(){
+  if(!await autoSavePrint())return;
   const say=(t,c)=>{const e=rmsgEl();if(e){e.textContent=t;e.className='msg '+c}};
   say('প্রিন্টের জন্য বিল তৈরি হচ্ছে...','');
   let bytes;
@@ -2142,7 +2181,7 @@ async function btPrint(){
   let left=false;const mark=()=>{left=true};
   window.addEventListener('blur',mark,{once:true});document.addEventListener('visibilitychange',mark,{once:true});window.addEventListener('pagehide',mark,{once:true});
   const a=document.createElement('a');a.href='intent:base64,'+bytesB64(bytes)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';a.target='_top';a.rel='noopener';a.style.display='none';
-  document.body.appendChild(a);a.click();a.remove();
+  document.body.appendChild(a);a.click();a.remove();returnAfterPrint();
   setTimeout(()=>{if(left){say('RawBT-তে পাঠানো হয়েছে। প্রিন্টার চালু ও পেয়ার করা আছে কিনা দেখুন।','ok');smsAfterPrint()}else say('RawBT খোলেনি। RawBT অ্যাপ ইনস্টল আছে কিনা দেখুন। তবুও না হলে "বিল ডাউনলোড (ছবি)" নিয়ে RawBT দিয়ে প্রিন্ট দিন।','err')},2000);
 }
 /* ---------- প্রিন্টের পর এসএমএস ---------- */
@@ -2163,10 +2202,11 @@ function smsAfterPrint(){
   if(document.visibilityState==='visible')go();else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(go,300)},{once:true});
 }
 async function dlReceipt(){
+  if(!await autoSavePrint())return;
   const say=(t,c)=>{$('#rmsg').textContent=t;$('#rmsg').className='msg '+c};
   let d=null;try{d=await claude.use('downloads')}catch(e){}
   if(!d){say('এই ভিউতে ফাইল নামানো যাচ্ছে না।','err');return}
-  try{await d.save({filename:fnm(st.doc.name)+'.html',data:receiptFile(await slipImgTag().then(t=>`<div style="width:${st.w};margin:0 auto">${t}</div>`).catch(()=>st.doc.html),st.doc.name)});say('ফাইল নামানো হয়েছে। ফাইলটি ব্রাউজারে খুলে প্রিন্ট দিন।','ok')}
+  try{await d.save({filename:fnm(st.doc.name)+'.html',data:receiptFile(await slipImgTag().then(t=>`<div style="width:${st.w};margin:0 auto">${t}</div>`).catch(()=>st.doc.html),st.doc.name)});say('ফাইল নামানো হয়েছে। ফাইলটি ব্রাউজারে খুলে প্রিন্ট দিন।','ok');returnAfterPrint()}
   catch(e){say(e&&e.code==='declined'?'নামানো বাতিল করা হয়েছে।':'ফাইল নামানো যায়নি।','err')}
 }
 
@@ -2349,7 +2389,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='chclr'){const e=$('#chpa'),d=$('#chpd');if(e)e.value='';if(d)d.value='';chalanSum()}
   else if(a==='chprint')chalanPrint();
   else if(a==='chimg')chalanImg();
-  else if(a==='chpdf'){if(chalanDoc())dlPdf()}
+  else if(a==='chpdf'){if(chalanDoc()&&await autoSavePrint())dlPdf()}
   else if(a==='chview')chalanView();
   else if(a==='chback')chalanBack();
   else if(a==='xpho')xPho(b.dataset.id);
@@ -2412,7 +2452,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dlimg')dlImage();
   else if(a==='dlpdf')dlPdf();
   else if(a==='btprint')btPrint();
-  else if(a==='pr'){try{try{$('#rcpt').innerHTML=await slipImgTag();const im=$('#rcpt img');await im.decode();pageSize(Math.ceil(parseFloat(st.w)*im.naturalHeight/im.naturalWidth)+6);addEventListener('afterprint',()=>pageSize(0),{once:true})}catch(e){}window.print();setTimeout(smsAfterPrint,1500)}catch(e){fmsg('#rmsg','প্রিন্ট চালু হয়নি। ফাইল নামিয়ে প্রিন্ট দিন।','err')}}
+  else if(a==='pr'){if(!await autoSavePrint())return;try{try{$('#rcpt').innerHTML=await slipImgTag();const im=$('#rcpt img');await im.decode();pageSize(Math.ceil(parseFloat(st.w)*im.naturalHeight/im.naturalWidth)+6);addEventListener('afterprint',()=>pageSize(0),{once:true})}catch(e){}window.print();setTimeout(smsAfterPrint,1500);returnAfterPrint()}catch(e){fmsg('#rmsg','প্রিন্ট চালু হয়নি। ফাইল নামিয়ে প্রিন্ট দিন।','err')}}
   else if(a==='new'){if(st.draft&&st.arm!=='new'){st.arm='new';b.textContent='নিশ্চিত? সেভ ছাড়া স্লিপ মুছে যাবে';b.classList.add('arm');return}st.arm=null;st.draft=null;st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';closeSheet();render();setTab('pos')}
   else if(a==='arot'){if(st.canWrite){$('#arotF').hidden=false;$('#arotIn1').focus()}}
 });
