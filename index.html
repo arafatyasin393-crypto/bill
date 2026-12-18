@@ -611,11 +611,11 @@ body.kbd .sheetbar{bottom:calc(var(--kbv,0px) - 14px)}
 
   <section id="v-ghor" hidden>
     <div id="gbox"></div>
-    <div class="rbp" id="gform"><div class="rbt">➕ খরচ যোগ করুন</div>
+    <div class="rbp" id="gxform"><div class="rbt">➕ খরচ যোগ করুন</div>
       <select id="gc" style="margin-top:8px"><option>স্টাফ বেতন</option><option>বাজার</option><option>বিদ্যুৎ বিল</option><option>ইন্টারনেট বিল</option><option>কারেন্ট বিল</option><option>নেট বিল</option><option>মোবাইল বিল</option><option>নাস্তা বিল</option><option>বাড়ির খরচ</option><option>যাতায়াত</option><option>ঔষধ</option><option>অন্যান্য</option></select>
       <input id="gn" maxlength="120" placeholder="বিবরণ (যেমন: রহিমের বেতন)" style="margin-top:8px">
       <div class="r2" style="margin-top:8px"><input id="ga" inputmode="decimal" placeholder="টাকা" aria-label="টাকা"><input type="date" id="gd" aria-label="তারিখ"></div>
-      <button type="button" class="btn full" data-a="xghor" style="margin-top:10px">খরচ যোগ করুন</button><div class="msg" id="gmsg" role="status"></div></div>
+      <button type="button" class="btn full" data-a="xghor" style="margin-top:10px">খরচ যোগ করুন</button><div class="msg" id="gxmsg" role="status"></div></div>
     <div id="glist"></div>
   </section>
 
@@ -1499,7 +1499,7 @@ function renderGhor(){
   for(const e of a){if(e.date===T)td+=e.amount;if((e.date||'')>=M){mo+=e.amount;bc[e.cat]=(bc[e.cat]||0)+e.amount}}
   $('#gbox').innerHTML=`<div class='xg'><div class='total'><div class='mu'>আজকের খরচ</div><div class='big'>${money(td)}</div></div><div class='total'><div class='mu'>এই মাসের খরচ</div><div class='big'>${money(mo)}</div></div></div>
    <div class='card' style='padding:12px;margin-top:12px'><b>📂 খাত অনুযায়ী (এই মাস)</b>${Object.keys(bc).length?Object.keys(bc).sort((x,y)=>bc[y]-bc[x]).map(k=>`<div class='xr'><span>${esc(k)}</span><b>${money(bc[k])}</b></div>`).join(''):`<div class='mu'>এই মাসে খরচ নেই।</div>`}</div>`;
-  $('#gform').hidden=!st.canWrite;
+  $('#gxform').hidden=!st.canWrite;
   $('#glist').innerHTML=a.length?`<div class='card' style='padding:4px 12px;margin-top:12px'>${a.map(e=>`<div class='xr'><span><b>${esc(e.cat)}</b>${e.note?' • '+esc(e.note):''}<br><span class='mu'>${esc(fdate(e.date))}</span></span><span><b>${money(e.amount)}</b> ${st.canWrite?xDel('ghor',e.id):''}</span></div>`).join('')}</div>`:`<div class='empty'>এখনো কোনো খরচ যোগ হয়নি।</div>`;
 }
 const tgRest=t=>Math.max(0,r2((t.amount||0)-(t.paid||0)));
@@ -1526,7 +1526,7 @@ async function xAdd(c,doc,msgSel,clr){
   try{await col[c].add({...doc,ts:Date.now()});clr.forEach(i=>{const e=$(i);if(e)e.value=''});fmsg(msgSel,'✓ হয়েছে','ok')}catch(e){fmsg(msgSel,'সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}
 }
 function xHal(){const n=$('#hn').value.trim().replace(/\s+/g,' '),m=num($('#ha').value);if(!n||!(m>0)){fmsg('#hmsg','নাম ও টাকা দিন।','err');return}xAdd('halkhata',{name:n,date:$('#hd').value||today(),amount:m},'#hmsg',['#ha'])}
-function xGhor(){const m=num($('#ga').value);if(!(m>0)){fmsg('#gmsg','টাকা দিন।','err');return}xAdd('ghor',{cat:$('#gc').value,note:$('#gn').value.trim(),date:$('#gd').value||today(),amount:m},'#gmsg',['#ga','#gn'])}
+function xGhor(){const m=num($('#ga').value);if(!(m>0)){fmsg('#gxmsg','টাকা দিন।','err');return}xAdd('ghor',{cat:$('#gc').value,note:$('#gn').value.trim(),date:$('#gd').value||today(),amount:m},'#gxmsg',['#ga','#gn'])}
 async function xTag(){
   if(st.tph&&!$('#tn').value.trim()&&!(num($('#ta').value)>0)){await xAdd('tagada',{name:'',date:$('#td').value||today(),amount:0,note:$('#tt').value.trim(),photo:st.tph,pic:true},'#tmsg',['#tt','#tph']);st.tph='';const p0=$('#tprev');if(p0)p0.style.display='none';return}
   const n=$('#tn').value.trim().replace(/\s+/g,' '),m=num($('#ta').value);if(!n||!(m>0)){fmsg('#tmsg','নাম ও টাকা দিন।','err');return}
@@ -2708,7 +2708,7 @@ document.getElementById('bkopen').onclick=function(){
 <style>#albadge{position:absolute;top:8px;right:50px;min-width:36px;height:36px;padding:0 8px;box-sizing:border-box;border-radius:18px;background:#e03a2f;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #albadge[hidden]{display:none}
 @media (min-width:700px){.nav .hd #albadge{top:auto;bottom:8px;right:8px;min-width:28px;height:28px}}</style>
-<script src="layer2.js?v=20251218-1"></script>
+<script src="layer2.js?v=20251218-15"></script>
 <style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:49px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
 

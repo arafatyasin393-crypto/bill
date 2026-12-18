@@ -296,48 +296,48 @@ domReady.then(() => {
   </div>`;
   document.body.appendChild(gate);
   gate.hidden = hasSavedLogin;
-  $('#gform').hidden = hasSavedLogin;
+  gate.querySelector('#gform').hidden = hasSavedLogin;
   setGate = m => {
     gate.hidden = m === 'off';
-    $('#gform').hidden = m !== 'form';
-    $('#gsetup').hidden = m !== 'setup';
-    $('#gblocked').hidden = m !== 'blocked';
-    $('#gerr').hidden = m !== 'err';
+    gate.querySelector('#gform').hidden = m !== 'form';
+    gate.querySelector('#gsetup').hidden = m !== 'setup';
+    gate.querySelector('#gblocked').hidden = m !== 'blocked';
+    gate.querySelector('#gerr').hidden = m !== 'err';
   };
-  gateMsg = t => { $('#gerrt').textContent = t; $('#gblockedt').textContent = t; };
+  gateMsg = t => { gate.querySelector('#gerrt').textContent = t; gate.querySelector('#gblockedt').textContent = t; };
   ['mousedown', 'click'].forEach(t => window.addEventListener(t, e => {
     if (e.target && e.target.matches && e.target.matches('#gate input')) e.stopPropagation();
   }, true));
-  $('#gsh').onchange = e => { $('#gpw').type = e.target.checked ? 'text' : 'password'; };
-  $('#gretry').onclick = () => location.reload();
-  $('#glogout').onclick = async () => { clearSession(); try { await AUTH.signOut(); } catch (e) {} location.reload(); };
-  try { $('#gem').value = localStorage.getItem('akramEmail') || ''; } catch (e) {}
-  $('#gform').addEventListener('submit', async e => {
+  gate.querySelector('#gsh').onchange = e => { gate.querySelector('#gpw').type = e.target.checked ? 'text' : 'password'; };
+  gate.querySelector('#gretry').onclick = () => location.reload();
+  gate.querySelector('#glogout').onclick = async () => { clearSession(); try { await AUTH.signOut(); } catch (e) {} location.reload(); };
+  try { gate.querySelector('#gem').value = localStorage.getItem('akramEmail') || ''; } catch (e) {}
+  gate.querySelector('#gform').addEventListener('submit', async e => {
     e.preventDefault();
-    const em = $('#gem').value.trim(), pw = $('#gpw').value, msg = $('#gmsg'), btn = $('#gbtn');
+    const em = gate.querySelector('#gem').value.trim(), pw = gate.querySelector('#gpw').value, msg = gate.querySelector('#gmsg'), btn = gate.querySelector('#gbtn');
     msg.className = 'msg'; msg.textContent = 'লগইন হচ্ছে...'; btn.disabled = true;
     try {
-      await sdk;
-      await AUTH.signInWithEmailAndPassword(em, pw);
+      await Promise.race([sdk, new Promise((_, no) => setTimeout(() => no({ code: 'auth/network-request-failed' }), 20000))]);
+      await Promise.race([AUTH.signInWithEmailAndPassword(em, pw), new Promise((_, no) => setTimeout(() => no({ code: 'auth/network-request-failed' }), 20000))]);
       try { localStorage.setItem('akramEmail', em); } catch (x) {}
-      $('#gpw').value = '';
+      gate.querySelector('#gpw').value = '';
     } catch (err) {
       msg.className = 'msg err'; msg.textContent = authMsg(err && err.code);
     }
     btn.disabled = false;
   });
-  $('#gsetup').addEventListener('submit', async e => {
+  gate.querySelector('#gsetup').addEventListener('submit', async e => {
     e.preventDefault();
-    const msg = $('#gsmsg'), btn = $('#gsbtn');
-    const shopName = $('#gsn').value.trim();
+    const msg = gate.querySelector('#gsmsg'), btn = gate.querySelector('#gsbtn');
+    const shopName = gate.querySelector('#gsn').value.trim();
     if (!shopName) { msg.className = 'msg err'; msg.textContent = 'আড়তের নাম দিন।'; return; }
     btn.disabled = true; msg.className = 'msg'; msg.textContent = 'সেভ হচ্ছে...';
     const p = {
       shopName,
-      proprietor: $('#gso').value.trim(),
-      tagline: $('#gst').value.trim(),
-      address: $('#gsa').value.trim(),
-      phones: [$('#gsp1').value.trim(), $('#gsp2').value.trim()],
+      proprietor: gate.querySelector('#gso').value.trim(),
+      tagline: gate.querySelector('#gst').value.trim(),
+      address: gate.querySelector('#gsa').value.trim(),
+      phones: [gate.querySelector('#gsp1').value.trim(), gate.querySelector('#gsp2').value.trim()],
       phoneLabels: ['', ''],
       type: 'customer', active: true, expiryDate: null,
       email: ME.email || '', createdAt: Date.now()
