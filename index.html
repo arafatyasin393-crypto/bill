@@ -830,7 +830,7 @@ function alertSheet(){
   return head('🔔 ১ সপ্তাহ আপডেট নেই')+sec('মালামাল',items)+sec('বাকি খাতা',baki)+sec('চলতি বিল',rb)+sec('দৈনিক খাতা',dkr)+`<div class='mu' style='margin-top:10px'>নামে ছুঁয়ে দেখলে সেটা এই তালিকা থেকে সরে যাবে, আবার ৭ দিন পরে ফিরে আসবে। স্টক বা লেনদেন হালনাগাদ করলেও সরে যায়।</div>`;
 }
 function openSettings(){
-  openSheet(head('⚙ সেটিং')+`<div class='sett'>${st.canWrite?`<label for='sp1'>আড়তের ফোন: রাজ্জাক</label><input type='tel' id='sp1' maxlength='20' value='${esc((st.arotPh||DEFPH)[0]||'')}'><label for='sp2'>আড়তের ফোন: আকরাম</label><input type='tel' id='sp2' maxlength='20' value='${esc((st.arotPh||DEFPH)[1]||'')}'><button type='button' class='btn full' data-a='arotsave' style='margin:6px 0 12px'>নম্বর রাখুন</button>`:''}<label for='lg'>ভাষা</label><select id='lg' onchange=\"try{localStorage.setItem('lang',this.value)}catch(e){};location.reload()\"><option value='bn'${LANG==='bn'?' selected':''}>বাংলা</option><option value='en'${LANG==='en'?' selected':''}>English</option></select><label for='mw'>কাগজের মাপ</label><select id='mw'><option value='72mm'${st.w==='72mm'?' selected':''}>৮০ মিমি রোল</option><option value='48mm'${st.w==='48mm'?' selected':''}>৫৮ মিমি রোল</option></select><label for='bd'>প্রিন্টের গাঢ়ত্ব</label><select id='bd' onchange="try{localStorage.setItem('btden',this.value)}catch(e){}">${[[90,'খুব হালকা'],[115,'হালকা'],[140,'মাঝারি'],[165,'গাঢ়']].map(([v,n])=>`<option value='${v}'${denv()===v?' selected':''}>${n}</option>`).join('')}</select><div class='mu' style='margin-top:6px'>এখানে ঠিক করলে সব বিল, হিসাব ও প্রিন্টে একই মাপ ও গাঢ়ত্ব থাকবে।</div><div style='text-align:center;margin-top:14px;font-weight:700'>🧊 3D মোড</div><div class='swc'><label class='d3l'><input type='checkbox' id='d3sw' ${document.documentElement.classList.contains('d3')?'checked':''}><span class='d3t'><em>অফ</em><em>অন</em></span></label></div><div class='mu' style='margin-top:4px;text-align:center'>অফ = সাধারণ পেজ, ফোনে সবচেয়ে দ্রুত। অন = লোগো ঘুরবে ও ছবি নড়বে।</div><div class='ah2'>💾 ব্যাকআপ</div><div id='bkslot'></div></div>`);
+  openSheet(head('⚙ সেটিং')+`<div class='sett'>${st.canWrite?`<label for='sp1'>আড়তের ফোন: রাজ্জাক</label><input type='tel' id='sp1' maxlength='20' value='${esc((st.arotPh||DEFPH)[0]||'')}'><label for='sp2'>আড়তের ফোন: আকরাম</label><input type='tel' id='sp2' maxlength='20' value='${esc((st.arotPh||DEFPH)[1]||'')}'><button type='button' class='btn full' data-a='arotsave' style='margin:6px 0 12px'>নম্বর রাখুন</button>`:''}<label for='lg'>ভাষা</label><select id='lg' onchange=\"try{localStorage.setItem('lang',this.value)}catch(e){};location.reload()\"><option value='bn'${LANG==='bn'?' selected':''}>বাংলা</option><option value='en'${LANG==='en'?' selected':''}>English</option></select><label for='mw'>কাগজের মাপ</label><select id='mw'><option value='72mm'${st.w==='72mm'?' selected':''}>৮০ মিমি রোল</option><option value='48mm'${st.w==='48mm'?' selected':''}>৫৮ মিমি রোল</option></select><label for='bd'>প্রিন্টের গাঢ়ত্ব</label><select id='bd' onchange="try{localStorage.setItem('btden',this.value)}catch(e){}">${[[1,'খুব হালকা'],[2,'হালকা'],[3,'মাঝারি'],[4,'গাঢ়']].map(([v,n])=>`<option value='${v}'${denv()===v?' selected':''}>${n}</option>`).join('')}</select><div class='mu' style='margin-top:6px'>এখানে ঠিক করলে সব বিল, হিসাব ও প্রিন্টে একই মাপ ও গাঢ়ত্ব থাকবে।</div><div style='text-align:center;margin-top:14px;font-weight:700'>🧊 3D মোড</div><div class='swc'><label class='d3l'><input type='checkbox' id='d3sw' ${document.documentElement.classList.contains('d3')?'checked':''}><span class='d3t'><em>অফ</em><em>অন</em></span></label></div><div class='mu' style='margin-top:4px;text-align:center'>অফ = সাধারণ পেজ, ফোনে সবচেয়ে দ্রুত। অন = লোগো ঘুরবে ও ছবি নড়বে।</div><div class='ah2'>💾 ব্যাকআপ</div><div id='bkslot'></div></div>`);
   const b=document.getElementById('bkbox'),s=document.getElementById('bkslot');if(b&&s){s.appendChild(b);b.hidden=false}
 }
 /* ---------- মুখে বলে লেখা (প্রতিটি ঘরে মাইক) ---------- */
@@ -2067,8 +2067,9 @@ async function slipPng(html,w0,wide){
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(k,k);x.drawImage(img,0,0,w,h);
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
 }
+async function denBlob(blob){try{const lv=denv(),bmp=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0);const im=x.getImageData(0,0,c.width,c.height),d=im.data,LV=[0,70,120,175,235][lv];for(let i=0;i<d.length;i+=4){const lu=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];let v=lu<LV?0:255;if(lv<=2&&lu>=LV&&lu<LV+70)v=200;d[i]=d[i+1]=d[i+2]=v}if(lv>=3){const s=new Uint8ClampedArray(d);for(let y=0;y<c.height;y++)for(let xx=0;xx<c.width;xx++){const o=(y*c.width+xx)*4;if(s[o]===0){if(xx+1<c.width){const q=o+4;d[q]=d[q+1]=d[q+2]=0}if(lv>=4&&y+1<c.height){const q=o+c.width*4;d[q]=d[q+1]=d[q+2]=0}}}}x.putImageData(im,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}catch(e){return blob}}
 async function slipImgTag(){
-  const blob=await slipPng(st.doc.html,st.w==='48mm'?384:576);
+  const blob=await denBlob(await slipPng(st.doc.html,st.w==='48mm'?384:576));
   const u=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('rd'));r.readAsDataURL(blob)});
   return `<img src="${u}" alt="" style="display:block;width:100%;height:auto">`;
 }
@@ -2097,7 +2098,7 @@ async function dlPdf(){
   if(!d){say('এই ভিউতে ডাউনলোড করা যাচ্ছে না।','err');return}
   say('PDF তৈরি হচ্ছে...','');
   let pdf;
-  try{const w=st.w==='48mm';pdf=await pngPdf(await slipPng(st.doc.html,w?384:576),w?58:80)}catch(e){say('PDF তৈরি হয়নি।','err');return}
+  try{const w=st.w==='48mm';pdf=await pngPdf(await denBlob(await slipPng(st.doc.html,w?384:576)),w?58:80)}catch(e){say('PDF তৈরি হয়নি।','err');return}
   try{await d.save({filename:fnm(st.doc.name)+'.pdf',data:pdf});say('PDF ডাউনলোড হয়েছে। ফোনের ডাউনলোডে পাবেন।','ok')}
   catch(e){say(e&&e.code==='declined'?'ডাউনলোড বাতিল করা হয়েছে।':'ডাউনলোড করা যায়নি।','err')}
 }
@@ -2112,7 +2113,7 @@ async function dlImage(){
   catch(e){say(e&&e.code==='declined'?'ডাউনলোড বাতিল করা হয়েছে।':'ডাউনলোড করা যায়নি।','err')}
 }
 /* ---------- ব্লুটুথ থার্মাল প্রিন্ট (ESC/POS, RawBT ব্রিজ) ---------- */
-function denv(){try{return +localStorage.getItem('btden')||140}catch(e){return 140}}
+function denv(){try{let v=+localStorage.getItem('btden');if(!v)return 3;if(v>4)v=v>=165?4:v>=140?3:v>=115?2:1;return Math.min(4,Math.max(1,v))}catch(e){return 3}}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 async function escposFromBlob(blob,dots,thr){
   const bmp=await createImageBitmap(blob);
@@ -2120,8 +2121,12 @@ async function escposFromBlob(blob,dots,thr){
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,W,H);
-  const px=x.getImageData(0,0,W,H).data,bpr=W/8,mono=new Uint8Array(bpr*H);
-  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const o=(y*W+i)*4;{const lu=0.299*px[o]+0.587*px[o+1]+0.114*px[o+2];if(lu<thr||(lu>=198&&lu<=232&&BAY[((y&3)<<2)|(i&3)]<1))mono[y*bpr+(i>>3)]|=0x80>>(i&7)}}
+  const px=x.getImageData(0,0,W,H).data,bpr=W/8;let mono=new Uint8Array(bpr*H);
+  const LV=[0,70,120,175,235][thr]||175;
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const o=(y*W+i)*4;const lu=0.299*px[o]+0.587*px[o+1]+0.114*px[o+2];if(lu<LV)mono[y*bpr+(i>>3)]|=0x80>>(i&7)}
+  const get=(xx,yy)=>(xx<0||yy<0||xx>=W||yy>=H)?0:(mono[yy*bpr+(xx>>3)]>>(7-(xx&7)))&1;
+  if(thr>=3){const m2=new Uint8Array(mono);for(let y=0;y<H;y++)for(let i=0;i<W;i++)if(get(i,y)){m2[y*bpr+(i>>3)]|=0x80>>(i&7);if(i+1<W)m2[y*bpr+((i+1)>>3)]|=0x80>>((i+1)&7);if(thr>=4&&y+1<H)m2[(y+1)*bpr+(i>>3)]|=0x80>>(i&7)}mono=m2}
+  if(thr<=1){const m2=new Uint8Array(mono);for(let y=0;y<H;y++)for(let i=0;i<W;i++)if(get(i,y)&&((i+y)%3===0)&&get(i+1,y)&&get(i,y+1))m2[y*bpr+(i>>3)]&=~(0x80>>(i&7));mono=m2}
   const parts=[Uint8Array.of(0x1B,0x40)];
   for(let y=0;y<H;y+=128){const r=Math.min(128,H-y);parts.push(Uint8Array.of(0x1D,0x76,0x30,0,bpr&255,bpr>>8,r&255,r>>8),mono.subarray(y*bpr,(y+r)*bpr))}
   parts.push(Uint8Array.of(0x1B,0x64,4),Uint8Array.of(0x1D,0x56,0x42,0));
@@ -2638,6 +2643,6 @@ document.getElementById('bkopen').onclick=function(){
 @media (min-width:700px){.nav .hd #albadge{top:auto;bottom:8px;right:8px;min-width:28px;height:28px}}</style>
 <script src="layer2.js?v=20251218-1"></script>
 <style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
-<style id='shxfix'>.sh-h{position:sticky!important;top:-14px!important;z-index:20!important;background:var(--bg)!important;margin:-14px -14px 4px!important;padding:10px 14px 4px!important}.sh-h .x{flex:0 0 auto!important}</style>
+<style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:64px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
 </body>
 </html>
