@@ -1985,7 +1985,7 @@ async function saveMemo0(o){
     if(led)await memoLedger(rec,ref.id);
     st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';
     st.draft=null;
-    if(o.khata){closeSheet();setTab('dk');st.dkd=rec.date;render();return ref.id}
+    if(o.khata){closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
     render();showSlip(rec,true);return ref.id;
   }catch(e){say('সেভ হয়নি। আবার চেষ্টা করুন।','err');return null}
 }
