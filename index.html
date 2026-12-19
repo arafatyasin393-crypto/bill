@@ -1015,7 +1015,7 @@ function renderDk(){
     ${nx?`<div class='pkx red'>${esc(fdate(nx))} তারিখে গেলো</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const dkAll=[...act,...rest,...auto],dkMeta={};
-  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d);dkMeta[n]={red:P.pay>0?1:0,rows:D.rows.length,tot:Math.abs(P.end)||Math.abs(P.sale)||0,i}});
+  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d);dkMeta[n]={red:(P.pay>0&&P.end<=0)?1:0,rows:D.rows.length,tot:Math.abs(P.end)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
   const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
   const dl=(()=>{try{return new Date(d+'T00:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long'})+', '+new Date(d+'T00:00:00').toLocaleDateString(LOC,{year:'numeric'})}catch(e){return d}})();
