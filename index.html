@@ -945,16 +945,19 @@ function dkDay(name,d){
   for(const m of S.memos){if(m.customer!==name||m.nodk)continue;const its=m.items||[];for(let k=0;k<its.length;k++){const i=its[k];if((i.date||m.date)!==d)continue;const amt=r2(i.qty*i.rate);total=r2(total+amt);rows.push({name:i.name,q:qtyTxt(i.unit,i.qty,pbOf(i)),rate:i.rate,amt,mid:m.id,ix:k})}}
   return {rows,total};
 }
+/* দৈনিক খাতা: ২০২৬-১২-১৮-এর আগের জের সরানো আছে (ডেটা মোছা হয়নি; আবার আনতে DK_JER_CUT='' করে দিলেই আগের জের ফিরবে) */
+const DK_JER_CUT='2026-12-18';
 function dkPage(n,d){
   let jer=0,jd='',pay=0,oth=0,next='';
+  const cut=(DK_JER_CUT&&d>=DK_JER_CUT)?DK_JER_CUT:'';
   const led=new Set(S.entries.filter(e=>e.mid).map(e=>e.mid));
   for(const e of S.entries){if(e.customer!==n||e.g==='k')continue;const ed=e.date||'',v=sgn(e.type)*eff(e);
-    if(ed<d){jer=r2(jer+v);if(ed>jd)jd=ed}
+    if(ed<d){if(!cut||ed>=cut){jer=r2(jer+v);if(ed>jd)jd=ed}}
     else if(ed===d){if(e.type==='pay')pay=r2(pay+eff(e));else if(!e.mid)oth=r2(oth+v)}
     else if(!next||ed<next)next=ed}
   for(const m of S.memos){if(m.customer!==n||m.nodk||led.has(m.id))continue;
-    for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){jer=r2(jer+r2(i.qty*i.rate));if(id>jd)jd=id}else if(id>d&&(!next||id<next))next=id}
-    if((m.paid||0)>0){if(m.date===d)pay=r2(pay+m.paid);else if((m.date||'')&&m.date<d)jer=r2(jer-m.paid)}}
+    for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
+    if((m.paid||0)>0){if(m.date===d)pay=r2(pay+m.paid);else if((m.date||'')&&m.date<d&&(!cut||m.date>=cut))jer=r2(jer-m.paid)}}
   const tot=dkDay(n,d).total,sale=r2(jer+tot+oth);
   return {jer,jd,pay,oth,next,sale,net:r2(tot+oth-pay),end:r2(sale-pay)};
 }
