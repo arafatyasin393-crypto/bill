@@ -44,7 +44,7 @@ let FS = null, AUTH = null, ME = null, PROFILE = null;
 const SESSION_KEY = 'billInstantSession';
 const readSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return x && x.uid && x.profile && x.profile.shopName ? x : null; } catch (e) { return null; } };
 const saveSession = () => { try { if (ME && PROFILE && !PROFILE.__provisional) localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: ME.uid, email: ME.email || '', profile: PROFILE })); } catch (e) {} };
-const clearSession = () => { try { const x=readSession(); if(x)localStorage.removeItem('billDataCache:'+x.uid); localStorage.removeItem(SESSION_KEY); } catch (e) {} };
+const clearSession = () => { try { const x=readSession(); if(x)localStorage.removeItem('billDataCache:'+x.uid); localStorage.removeItem(SESSION_KEY); localStorage.removeItem('billImgCache'); } catch (e) {} };
 const cachedSession = readSession();
 const hasSavedLogin = !!cachedSession || (() => { try { return !!localStorage.getItem('akramEmail'); } catch (e) { return false; } })();
 
@@ -53,7 +53,7 @@ const sdk = (async () => {
   await Promise.all([loadJs(BASE + 'firebase-auth-compat.js'), loadJs(BASE + 'firebase-firestore-compat.js')]);
   firebase.initializeApp(CFG);
   AUTH = firebase.auth(); FS = firebase.firestore();
-  try { await Promise.race([FS.enablePersistence({ synchronizeTabs: true }).catch(() => {}), new Promise(r => setTimeout(r, 800))]); } catch (e) {}
+  try { await Promise.race([FS.enablePersistence({ synchronizeTabs: true }).catch(() => {}), new Promise(r => setTimeout(r, 300))]); } catch (e) {}
 })();
 
 const mine = d => !!ME && !!d && (d.ownerUid === ME.uid || (!d.ownerUid && ME.uid === LEGACY_UID));
@@ -186,13 +186,16 @@ function makeDB() {
 }
 
 const imgs = {}, pend = {};
+try { const c = JSON.parse(localStorage.getItem('billImgCache') || '{}'); for (const k in c) imgs[k] = c[k]; } catch (e) {}
+let _imgSaveT = 0;
+const saveImgs = () => { clearTimeout(_imgSaveT); _imgSaveT = setTimeout(() => { try { localStorage.setItem('billImgCache', JSON.stringify(imgs)); } catch (e) { try { const ks = Object.keys(imgs); ks.slice(0, Math.ceil(ks.length / 2)).forEach(k => delete imgs[k]); localStorage.setItem('billImgCache', JSON.stringify(imgs)); } catch (_) {} } }, 800); };
 let imgT = 0;
 function loadImg(id) {
   if (!id || imgs[id] || pend[id] || !FS || !ME) return;
   pend[id] = 1;
   FS.collection('images').doc(id).get().then(d => {
     if (d.exists && mine(d.data())) {
-      imgs[id] = d.data().data;
+      imgs[id] = d.data().data; saveImgs();
       clearTimeout(imgT);
       imgT = setTimeout(() => window.dispatchEvent(new Event('imgloaded')), 200);
     }
@@ -207,7 +210,7 @@ const assets = {
     const data = await toDataURL(b);
     if (data.length > 900000) throw new Error('ছবি বেশি বড়');
     const r = FS.collection('images').doc();
-    imgs[r.id] = data; bg(r.set(stamp({ data })));
+    imgs[r.id] = data; saveImgs(); bg(r.set(stamp({ data })));
     return { id: r.id };
   }
 };

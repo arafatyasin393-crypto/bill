@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a6259">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"><link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
 <script>
 window.__billFirebaseLayer=true;
 window.__billLayerReady=new Promise(r=>window.__billLayerResolve=r);
@@ -2659,20 +2659,24 @@ async function backupAll(){
 $('#bkbtn').addEventListener('click',backupAll);
 
 /* ---------- start ---------- */
+let _cacheT=0;
+function saveCache(){if(!window.__billUid)return;clearTimeout(_cacheT);_cacheT=setTimeout(()=>{try{const d={};for(const k of Object.keys(S))if(k!=='brand')d[k]=S[k];localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify(d))}catch(e){try{localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify({products:S.products,contacts:S.contacts,running:S.running,entries:S.entries,memos:S.memos,moves:S.moves,cash:S.cash}))}catch(_){}}},600)}
+function loadCache(){if(!window.__billUid)return false;try{const d=JSON.parse(localStorage.getItem('billDataCache:'+window.__billUid)||'null');if(!d)return false;for(const k of Object.keys(S))if(Array.isArray(d[k]))S[k]=d[k];return S.products.length>0}catch(e){return false}}
 async function init(){
-  setArot({});render();
+  const hadCache=loadCache();
+  if(window.__billUid)st.canWrite=true;
+  if(hadCache)st.arotAsked=1;
+  setArot(window.shopProfile&&Array.isArray(window.shopProfile.phones)?{phones:window.shopProfile.phones}:{});render();
   let db=null,user=null;
-  try{db=await claude.use('db')}catch(e){}
-  try{user=await claude.use('user')}catch(e){}
-  try{st.assets=await claude.use('assets')}catch(e){}
-  try{st.canWrite=!!(user&&await user.isOwner())}catch(e){st.canWrite=false}
+  try{[db,user,st.assets]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('assets')])}catch(e){}
+  try{st.canWrite=!!(user&&await user.isOwner())}catch(e){if(!hadCache)st.canWrite=false}
   if(!db){
     $('.wrap').querySelectorAll('section').forEach(s=>{s.hidden=true});$('#nav').hidden=true;$('#cbar').hidden=true;$('#qbar').hidden=true;
     $('#stor').textContent='খাতা দেখতে claude.ai-তে সাইন ইন করতে হবে। সাইন ইন করে লিংকটি আবার খুলুন।';return;
   }
   for(const k of ['products','moves','entries','memos','contacts','running','cash','halkhata','ghor','tagada','brand']){
     col[k]=db.collection(k);
-    col[k].onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')S[k].forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')S[k].forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));if(k==='moves'||k==='products')_bk=null;renderSoon()},()=>{$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
+    col[k].onSnapshot(s=>{const nd=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')nd.forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')nd.forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));let same=false;try{same=JSON.stringify(nd)===JSON.stringify(S[k])}catch(e){}S[k]=nd;if(k==='moves'||k==='products')_bk=null;saveCache();if(!same)renderSoon()},()=>{if(!S.products.length)$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
   }
   arotRef=db.doc('settings/arot');
   arotRef.onSnapshot(s=>{setArot(s.exists?(s.data()||{}):{})},()=>{});
@@ -2708,7 +2712,7 @@ document.getElementById('bkopen').onclick=function(){
 <style>#albadge{position:absolute;top:8px;right:50px;min-width:36px;height:36px;padding:0 8px;box-sizing:border-box;border-radius:18px;background:#e03a2f;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #albadge[hidden]{display:none}
 @media (min-width:700px){.nav .hd #albadge{top:auto;bottom:8px;right:8px;min-width:28px;height:28px}}</style>
-<script src="layer2.js?v=20251218-15"></script>
+<script src="layer2.js?v=20251219-2"></script>
 <style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:49px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
 
