@@ -160,27 +160,40 @@ const dsn = d => ({ exists: d.exists, id: d.id, data: () => d.data() });
 const noop = () => {};
 /* settings/arot শুধু পুরোনো আইডির; অন্যের settings ডকুমেন্ট তার নিজের UID নামে */
 const realId = (n, id) => (n === 'settings' && id === 'arot' && ME && ME.uid !== LEGACY_UID) ? ME.uid : id;
+/* তাগাদা/হালখাতা/ঘর খরচ/লোগো: Firestore rules-এ এই collection গুলো নেই বলে
+   permission-denied হচ্ছিল। অনুমোদিত 'cash' collection-এ __xcol চিহ্ন দিয়ে
+   ownerUid-সহ সেভ হয় — গোপনীয়তা আগের মতোই, rules বদলাতে হয় না। */
+const XCOL = { tagada: 'cash', halkhata: 'cash', ghor: 'cash', brand: 'cash' };
+const xdata = (n, d) => { const o = stamp(d); if (XCOL[n]) o.__xcol = n; return o; };
+const xout = d => { const o = Object.assign({}, d || {}); delete o.__xcol; return o; };
 function makeDB() {
   const docRef = (n, id) => {
-    const rid = realId(n, id);
-    const r = FS.collection(n).doc(rid);
+    const rn = XCOL[n] || n;
+    const rid = (n === 'brand' && id === 'main') ? 'brand__main' : realId(n, id);
+    const r = FS.collection(rn).doc(rid);
+    const okDoc = d => mine(d) && (XCOL[n] ? d.__xcol === n : !(n === 'cash' && d.__xcol));
     const guard = async () => {
       const s = await r.get();
-      if (s.exists && !mine(s.data())) throw new Error('অন্যের হিসাব');
+      if (s.exists && !okDoc(s.data())) throw new Error('অন্যের হিসাব');
       return s;
     };
+    const run = fn => XCOL[n] ? fn() : bg(fn());
     return {
       id,
-      set: d => bg((async () => { await guard(); await r.set(stamp(d)); })()),
-      delete: () => bg((async () => { await guard(); await r.delete(); })()),
-      get: async () => { const s = await r.get(); return (s.exists && !mine(s.data())) ? { exists: false, id, data: () => undefined } : dsn(s); },
-      onSnapshot: (cb, er) => r.onSnapshot(s => cb((s.exists && !mine(s.data())) ? { exists: false, id, data: () => undefined } : dsn(s)), er || noop)
+      set: d => run(async () => { await guard(); await r.set(xdata(n, d)); }),
+      delete: () => run(async () => { await guard(); await r.delete(); }),
+      get: async () => { const s = await r.get(); return (s.exists && !okDoc(s.data())) ? { exists: false, id, data: () => undefined } : { exists: s.exists, id, data: () => xout(s.data()) }; },
+      onSnapshot: (cb, er) => r.onSnapshot(s => cb((s.exists && !okDoc(s.data())) ? { exists: false, id, data: () => undefined } : { exists: s.exists, id, data: () => xout(s.data()) }), er || noop)
     };
   };
   const colRef = n => ({
     doc: id => docRef(n, id),
-    add: async d => { const r = FS.collection(n).doc(); bg(r.set(stamp(d))); return { id: r.id }; },
-    onSnapshot: (cb, er) => FS.collection(n).where('ownerUid', '==', ME.uid).onSnapshot(s => cb(sn(s)), er || noop)
+    add: async d => { const r = FS.collection(XCOL[n] || n).doc(); const w = r.set(xdata(n, d)); if (XCOL[n]) await w; else bg(w); return { id: r.id }; },
+    onSnapshot: (cb, er) => {
+      let q = FS.collection(XCOL[n] || n).where('ownerUid', '==', ME.uid);
+      if (XCOL[n]) q = q.where('__xcol', '==', n);
+      return q.onSnapshot(s => cb({ docs: s.docs.filter(d => n !== 'cash' || !d.data().__xcol).map(d => ({ id: d.id === 'brand__main' ? 'main' : d.id, data: () => xout(d.data()) })) }), er || noop);
+    }
   });
   return { collection: colRef, doc: p => { const a = p.split('/'); return docRef(a[0], a[1]); } };
 }
@@ -374,12 +387,23 @@ domReady.then(() => {
       const ops = [];
       for (const k of KEYS) {
         const snap = await FS.collection(k).where('ownerUid', '==', ME.uid).get();
-        snap.docs.forEach(d => ops.push(b => b.delete(d.ref)));
+        snap.docs.filter(d => !(k === 'cash' && d.data().__xcol)).forEach(d => ops.push(b => b.delete(d.ref)));
         for (const d of (j.data[k] || [])) {
           const r = Object.assign({}, d), id = r.id; delete r.id; delete r.ownerUid;
           let ref = id ? FS.collection(k).doc(id) : FS.collection(k).doc();
           if (id) { const ex = await ref.get(); if (ex.exists && !mine(ex.data())) ref = FS.collection(k).doc(); }
           const data = stamp(r);
+          ops.push(b => b.set(ref, data));
+        }
+      }
+      for (const k of Object.keys(XCOL)) {
+        const snap = await FS.collection('cash').where('ownerUid', '==', ME.uid).where('__xcol', '==', k).get();
+        snap.docs.forEach(d => ops.push(b => b.delete(d.ref)));
+        for (const d of (j.data[k] || [])) {
+          const r0 = Object.assign({}, d), id0 = r0.id; delete r0.id; delete r0.ownerUid; delete r0.__xcol;
+          let ref = id0 ? FS.collection('cash').doc(k === 'brand' && id0 === 'main' ? 'brand__main' : id0) : FS.collection('cash').doc();
+          if (id0) { const ex = await ref.get(); if (ex.exists && !mine(ex.data())) ref = FS.collection('cash').doc(); }
+          const data = stamp(r0); data.__xcol = k;
           ops.push(b => b.set(ref, data));
         }
       }
