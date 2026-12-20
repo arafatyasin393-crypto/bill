@@ -987,8 +987,8 @@ function dkNext(n,d,P,isAct){
   else{const df=Math.round((new Date(d+'T00:00:00')-new Date(P.jd+'T00:00:00'))/864e5);nx=dkAdd(P.jd,(Math.floor(df/5)+1)*5)}
   return (P.next&&P.next<nx)?P.next:nx;
 }
-/* হাতে বসানো বাকি (মনে রাখ: ইয়াছিন বললে সরিয়ে দিবা — DK_BAKI_MANUAL=false করলেই লাইন যাবে, সেভ করা অঙ্ক থাকবে) */
-const DK_BAKI_MANUAL=true;
+/* হাতে বসানো বাকি: ২০-১২-২০২৬ ইয়াছিন বলায় সরানো হয়েছে (সেভ করা অঙ্ক আছে); আবার চাইলে DK_BAKI_MANUAL=true করলেই লাইন ফিরবে */
+const DK_BAKI_MANUAL=false;
 function dkBakiGet(n,d){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkbaki&&c.dkbaki[d]!=null)return c.dkbaki[d];try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');const v=o[n+'|'+d];return v==null?'':v}catch(e){return ''}}
 function dkMb(n,d,D,P){return (DK_BAKI_MANUAL&&D&&P&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0}
 async function dkBakiSet(n,d,v){try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');if(v===''||v==null)delete o[n+'|'+d];else o[n+'|'+d]=v;localStorage.setItem('dkbaki',JSON.stringify(o))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);try{const dkbaki={...((c&&c.dkbaki)||{})};if(v===''||v==null)delete dkbaki[d];else dkbaki[d]=v;if(c){c.dkbaki=dkbaki;const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkbaki})}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkbaki,ts:Date.now()})}catch(e){}}
