@@ -967,9 +967,9 @@ function dkPage(n,d){
 function dkBlockHTML(n,d){
   const D=dkDay(n,d),P=dkPage(n,d);
   const ps=S.entries.filter(e=>e.customer===n&&e.g!=='k'&&(e.date||'')===d&&e.type==='pay').sort((x,y)=>(x.ts||0)-(y.ts||0));
-  const L=ps.length?eff(ps[ps.length-1]):P.pay,E=r2(P.pay-L),jr=r2(P.jer-E);
+  const L=P.pay,jr=P.jer,mb=dkMb(n,d,D,P),grand=r2(P.end+mb);
   const rows=D.rows.map(r=>`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div><div>${esc(r.q)} × ${nf.format(r.rate||0)}</div></div>`).join('');
-  return `<div class='rc'>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rdt'>তারিখ: ${esc(slipDT(d))}</div><div class='rl'></div>${rows}${P.oth?`<div class='rr'><span>অন্যান্য</span><span>${smoney(P.oth)}</span></div>`:''}<div class='rl'></div><div class='rr'><b>টাকা</b><b>${smoney(r2(P.sale-P.jer))}</b></div>${jr?`<div class='rr'><span>জের${P.jd?' ('+esc(fdate(P.jd))+')':''}</span><span>${smoney(jr)}</span></div>`:''}${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:''}<div class='rr'><b>মোট টাকা</b><b>${smoney(P.end)}</b></div><div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
+  return `<div class='rc'>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rdt'>তারিখ: ${esc(slipDT(d))}</div><div class='rl'></div>${rows}${P.oth?`<div class='rr'><span>অন্যান্য</span><span>${smoney(P.oth)}</span></div>`:''}<div class='rl'></div><div class='rr'><b>টাকা</b><b>${smoney(r2(P.sale-P.jer))}</b></div>${mb?`<div class='rr'><span>বাকি</span><span>${smoney(mb)}</span></div>`:''}${jr?`<div class='rr'><span>জের${P.jd?' ('+esc(fdate(P.jd))+')':''}</span><span>${smoney(jr)}</span></div>`:''}${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:''}<div class='rr'><b>মোট টাকা</b><b>${smoney(grand)}</b></div><div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
 }
 const dkAdd=(s,k)=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+k);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const tgOn=(n,d)=>r2(S.tagada.filter(t=>t.name===n&&(t.date||'')===d).reduce((a,t)=>a+tgRest(t),0));
@@ -990,6 +990,7 @@ function dkNext(n,d,P,isAct){
 /* হাতে বসানো বাকি (মনে রাখ: ইয়াছিন বললে সরিয়ে দিবা — DK_BAKI_MANUAL=false করলেই লাইন যাবে, সেভ করা অঙ্ক থাকবে) */
 const DK_BAKI_MANUAL=true;
 function dkBakiGet(n,d){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkbaki&&c.dkbaki[d]!=null)return c.dkbaki[d];try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');const v=o[n+'|'+d];return v==null?'':v}catch(e){return ''}}
+function dkMb(n,d,D,P){return (DK_BAKI_MANUAL&&D&&P&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0}
 async function dkBakiSet(n,d,v){try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');if(v===''||v==null)delete o[n+'|'+d];else o[n+'|'+d]=v;localStorage.setItem('dkbaki',JSON.stringify(o))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);try{const dkbaki={...((c&&c.dkbaki)||{})};if(v===''||v==null)delete dkbaki[d];else dkbaki[d]=v;if(c){c.dkbaki=dkbaki;const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkbaki})}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkbaki,ts:Date.now()})}catch(e){}}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.pkbaki'))ev.stopPropagation()},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
@@ -1010,7 +1011,7 @@ function renderDk(){
     const D=dkDay(n,d),P=dkPage(n,d),sale=P.sale,isAct=act.includes(n),carried=auto.includes(n);
     const nm=`<div class='pkn'>${nmx(n)}${staleMark('dk:'+n)||staleMark('c:'+n)}</div>`;
     if(!P.jer&&!P.oth&&!P.pay&&!D.rows.length)return `<div class='pk' data-a='dkblk' data-name='${esc(n)}' role='button' tabindex='0'>${nm}<div class='pkx'>আজ কিছু নেই</div>${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`;
-    const mb=(DK_BAKI_MANUAL&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0,grand=r2(P.end+mb);
+    const mb=dkMb(n,d,D,P),grand=r2(P.end+mb);
     const paid=P.pay>0&&grand<=0,part=P.pay>0&&grand>0;
     if(grand>0)due=r2(due+grand);
     const nx0=dkNext(n,d,P,isAct),nx=(nx0&&nx0<=today())?nx0:'',fwd=P.end>0&&!!nx;
@@ -1022,11 +1023,11 @@ function renderDk(){
     ${DK_BAKI_MANUAL&&(D.rows.length||P.oth)?`<div class='pkbaki'><span>বাকি</span><input type='text' inputmode='decimal' data-dkbaki='${esc(n)}' data-d='${esc(d)}' value='${esc(dkBakiGet(n,d))}' placeholder='হাতে বসান' aria-label='${esc(n)} বাকি'></div>`:''}
     ${P.jer?`<div class='pki pkg2' ${P.jd?`data-a='dkgo' data-d='${esc(P.jd)}' role='button'`:''}><div>জের${P.jd?' ›':''}<div class='pks'>${P.jd?esc(fdate(P.jd)):''}</div></div><div>${nf.format(Math.abs(P.jer))}${P.jer<0?' অগ্রিম':''}</div></div>`:''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(d))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
-    ${(grand>0&&(P.pay>0||P.jer||mb>0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
+    ${((grand>0&&(P.pay>0||P.jer||mb>0))||(mb>0&&P.pay>0&&grand===0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
     ${nx?`<div class='pkx red'>${esc(fdate(nx))} তারিখে গেলো</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const dkAll=[...act,...rest,...auto],dkMeta={};
-  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=(DK_BAKI_MANUAL&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0,grand=r2(P.end+mb);dkMeta[n]={red:(P.pay>0&&grand<=0)?1:0,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
+  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb);dkMeta[n]={red:(P.pay>0&&grand<=0)?1:0,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
   const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
   const dl=(()=>{try{return new Date(d+'T00:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long'})+', '+new Date(d+'T00:00:00').toLocaleDateString(LOC,{year:'numeric'})}catch(e){return d}})();
@@ -1039,7 +1040,7 @@ function renderDk(){
   if(hadQ){const qi=$('#dkq');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length)}catch(e){}}}
 }
 function dkPaySheet(n,d){
-  const D=dkDay(n,d),P=dkPage(n,d),c=S.contacts.find(x=>x.type==='customer'&&x.name===n),ph=c&&c.phone?c.phone:'';
+  const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb),c=S.contacts.find(x=>x.type==='customer'&&x.name===n),ph=c&&c.phone?c.phone:'';
   const sale=P.sale;
   const pays=S.entries.filter(e=>e.customer===n&&e.g!=='k'&&(e.date||'')===d&&e.type==='pay').sort((x,y)=>(x.ts||0)-(y.ts||0));
   const row=(x,y,at)=>`<div class='row' ${at||''} style='justify-content:space-between;border-top:1px solid var(--ln)${at?';cursor:pointer;color:#1747ff':''}'><span>${x}</span><b>${y}</b></div>`;
@@ -1057,10 +1058,11 @@ function dkPaySheet(n,d){
   return `${head(esc(n))}<div class='mu'>${esc(fdate(d))}</div>
   ${D.rows.map(r=>itemRow(r)).join('')}
   ${row('টাকা',smoney(r2(sale-P.jer)))}
+  ${mb?row('বাকি',smoney(mb)):''}
   ${P.jer?row('জের'+(P.jd?' '+esc(fdate(P.jd))+' ›':''),smoney(P.jer),P.jd?`data-a='dkgo' data-d='${esc(P.jd)}' role='button'`:''):''}
   ${pays.map(e=>`<div class='row' style='justify-content:space-between;border-top:1px solid var(--ln);color:var(--bad)'><span>জমা (${esc(fdate(e.date||d))}) ${esc(e.note&&e.note!=='জমা'?e.note:'')}</span><b>− ${money(eff(e))}</b></div>`).join('')}
-  <div class='row' style='justify-content:space-between;border-top:1px solid var(--ln);color:#0b6e2d;font-weight:800'><span>মোট টাকা</span><b>${smoney(P.end)}</b></div>
-  ${st.canWrite?`<label for='dkpa'>জমা নেওয়া (টাকা)</label><input id='dkpa' inputmode='decimal' value='' placeholder='০০'><label for='dkpd'>জমার তারিখ</label><input type='date' id='dkpd' value='${esc(d)}'><button class='btn full' type='button' data-a='dkpay' data-name='${esc(n)}' data-d='${esc(d)}' data-ph='${esc(ph)}'>জমা নিন</button>${P.end>0?`<button class='btn full' type='button' data-a='dkpayall' data-name='${esc(n)}' data-d='${esc(d)}' data-ph='${esc(ph)}' style='margin-top:10px;background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>✅ পরিশোধ (${money(P.end)} সব জমা)</button>`:''}<div class='msg' id='dkpm' role='status'></div><div class='dkf2' style='margin-top:10px'><button type='button' class='lnk' data-a='dkuse' data-name='${esc(n)}'>➕ মাল লিখুন</button></div>`:''}
+  <div class='row' style='justify-content:space-between;border-top:1px solid var(--ln);color:#0b6e2d;font-weight:800'><span>মোট টাকা</span><b>${smoney(grand)}</b></div>
+  ${st.canWrite?`<label for='dkpa'>জমা নেওয়া (টাকা)</label><input id='dkpa' inputmode='decimal' value='' placeholder='০০'><label for='dkpd'>জমার তারিখ</label><input type='date' id='dkpd' value='${esc(d)}'><button class='btn full' type='button' data-a='dkpay' data-name='${esc(n)}' data-d='${esc(d)}' data-ph='${esc(ph)}'>জমা নিন</button>${grand>0?`<button class='btn full' type='button' data-a='dkpayall' data-name='${esc(n)}' data-d='${esc(d)}' data-ph='${esc(ph)}' style='margin-top:10px;background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>✅ পরিশোধ (${money(grand)} সব জমা)</button>`:''}<div class='msg' id='dkpm' role='status'></div><div class='dkf2' style='margin-top:10px'><button type='button' class='lnk' data-a='dkuse' data-name='${esc(n)}'>➕ মাল লিখুন</button></div>`:''}
   <button type='button' class='btn full' data-a='dkprn' data-name='${esc(n)}' data-d='${esc(d)}' style='margin-top:12px'>🖨 প্রিন্ট (${esc(n)})</button>
   <button type='button' class='btn full' data-a='dkimg' data-name='${esc(n)}' data-d='${esc(d)}' style='margin-top:10px'>📥 ছবি ডাউনলোড</button>
   <button type='button' class='btn full' data-a='dkpdf' data-name='${esc(n)}' data-d='${esc(d)}' style='margin-top:10px'>📄 PDF ডাউনলোড</button>
@@ -2382,7 +2384,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dkblk'){openSheet(dkPaySheet(b.dataset.name,st.dkd||today()))}
   else if(a==='dkpay'){const amt=num($('#dkpa').value);if(!(amt>0)){fmsg('#dkpm','সঠিক টাকার অঙ্ক দিন।','err');return}try{await col.entries.add({customer:b.dataset.name,phone:b.dataset.ph||'',date:($('#dkpd')&&$('#dkpd').value)||b.dataset.d,note:'জমা',type:'pay',amount:amt,ts:Date.now()});st.dkp={n:b.dataset.name,d:b.dataset.d,fresh:true};dkReopen()}catch(e){fmsg('#dkpm','সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}}
   else if(a==='dkclear'){if(st.armd!=='dkclear'){st.armd='dkclear';b.textContent='আবার চাপুন — সব নাম সরে যাবে (হিসাব মুছবে না)';return}st.armd='';try{const dd=st.dkd||today(),names=new Set(S.contacts.filter(c=>c.type==='customer'&&c.daily).map(c=>c.name));for(const e of S.entries)if(e.g!=='k'&&(e.date||'')===dd&&e.customer)names.add(e.customer);for(const m of S.memos)if(m.customer&&(m.date===dd||(m.items||[]).some(i=>i.date===dd)))names.add(m.customer);names.delete('নগদ গ্রাহক');await Promise.all([...names].map(nm=>dkSetOff(nm,dd)));closeSheet();renderDk()}catch(e){}}
-  else if(a==='dkpayall'){const nm=b.dataset.name,dd=b.dataset.d,P=dkPage(nm,dd),amt=P.end;if(!(amt>0)){fmsg('#dkpm','কোনো বাকি নেই।','err');return}try{await col.entries.add({customer:nm,phone:b.dataset.ph||'',date:($('#dkpd')&&$('#dkpd').value)||dd,note:'জমা',type:'pay',amount:amt,ts:Date.now()});st.dkp={n:nm,d:dd,fresh:true,msg:'✓ পুরো টাকা জমা হয়েছে, পরিশোধ।'};dkReopen()}catch(e){fmsg('#dkpm','সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}}
+  else if(a==='dkpayall'){const nm=b.dataset.name,dd=b.dataset.d,P=dkPage(nm,dd),amt=r2(P.end+dkMb(nm,dd,dkDay(nm,dd),P));if(!(amt>0)){fmsg('#dkpm','কোনো বাকি নেই।','err');return}try{await col.entries.add({customer:nm,phone:b.dataset.ph||'',date:($('#dkpd')&&$('#dkpd').value)||dd,note:'জমা',type:'pay',amount:amt,ts:Date.now()});st.dkp={n:nm,d:dd,fresh:true,msg:'✓ পুরো টাকা জমা হয়েছে, পরিশোধ।'};dkReopen()}catch(e){fmsg('#dkpm','সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}}
   else if(a==='dkie'){st.dkIE={mid:b.dataset.mid,ix:+b.dataset.ix};openSheet(dkPaySheet(b.dataset.name,st.dkd||today()))}
   else if(a==='dkicx'){st.dkIE=null;openSheet(dkPaySheet(b.dataset.name,st.dkd||today()))}
   else if(a==='dkisave'){
