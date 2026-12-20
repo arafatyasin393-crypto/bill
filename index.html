@@ -1683,7 +1683,7 @@ function cartGone(pid){
   return false;
 }
 function chalanSheet(){
-  return `${head('🚚 চালান')}<div id='csum' class='sumtop'></div><div id='chprev'></div>
+  return `<div class='topfix'><div id='csum' class='sumtop'></div>${head('🚚 চালান')}</div><div id='chprev'></div>
   <div id='rbcart'>${cartRows()}</div>
   <label for='chd'>তারিখ</label><input type='date' id='chd' value='${today()}'>
   <label for='chn'>নাম (ব্যাপারী বা গ্রাহক)</label><div class='sbar'><input id='chn' list='custs' maxlength='80' placeholder='যেমন: করিম ব্যাপারী' value='${esc(st.chname||'')}'></div>
@@ -1709,7 +1709,7 @@ function chalanSum(){
 function dbName(){const q=((st.cs2||'').trim().replace(/\s+/g,' '));if(!q)return'';const gs=groups(),ex=gs.find(x=>x.name===q);if(ex)return ex.name;const m=gs.filter(x=>String(x.name).toLowerCase().includes(q.toLowerCase()));return m.length===1?m[0].name:q}
 function dbillSheet(){
   const nm=dbName(),g=nm?groups().find(x=>x.name===nm):null;
-  return `${head('তারিখ সহ বিল')}<div id='dsum' class='sumtop'></div>
+  return `<div class='topfix'><div id='dsum' class='sumtop'></div>${head('তারিখ সহ বিল')}</div>
   <div id='rbcart'>${cartRows()}</div>
   <label for='dbn'>নাম</label><div class='sbar'><input id='dbn' list='custs' maxlength='80' placeholder='যেমন: করিম ব্যাপারী' value='${esc(nm)}'></div>
   <label for='dbp'>ফোন (ইচ্ছা হলে)</label><input type='tel' id='dbp' inputmode='tel' maxlength='20' value='${esc(nm?(phoneOf(nm)||''):'')}'>
@@ -2769,6 +2769,7 @@ document.getElementById('bkopen').onclick=function(){
 <script src="layer2.js?v=20251220-8"></script>
 <style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <style id='fullfix'>/* ২০-১২-২০২৬: বিক্রি/চালান/তারিখ সহ বিলের তালিকা ফুল স্ক্রিন */.sh:has(#sum),.sh:has(#csum),.sh:has(#dsum){height:100dvh!important;max-height:100dvh!important;border-radius:0!important}</style>
+<style id='topfix'>/* মোট টাকা একেবারে উপরে, চালান লেখা ঢাকা, × দেখা যাবে */.topfix{position:sticky;top:0;z-index:40;background:var(--bg);margin:0 -14px 4px;padding:6px 14px 0}.topfix .sh-h{position:static!important;margin:0!important;padding:6px 0 4px!important;min-height:48px}.topfix #csum.sumtop,.topfix #dsum.sumtop{position:static!important;margin:0!important}.topfix:has(#csum) .sh-h{justify-content:flex-end!important;min-height:44px!important;padding:0!important}.topfix:has(#csum) .sh-h b{display:none!important}</style>
 <style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:49px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
 
 <script>
