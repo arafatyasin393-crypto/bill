@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav button[aria-selected=true]{color:var(--gr);border-top-color:var(--gr);background:var(--soft)}
 body.kbd .pkfab{display:none!important}body.kbd .wrap{padding-bottom:120px}@media(max-width:699px){body.kbd .cbar{bottom:calc(var(--kbv,0px) + 8px)}body.kbd .nav{transform:translateY(var(--kbc,0px))}}.sh .sumtop{top:-14px}.sh:has(#sum){max-height:100dvh;border-radius:0;padding-top:84px}.sh:has(#sum) #sum{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;max-width:640px;margin:0 auto;border-radius:0 0 12px 12px;z-index:9}.sh:has(#sum) #sum{padding:4px 10px;font-size:.8rem;line-height:1.25;gap:0 10px}.sh:has(#sum) #sum .big{font-size:1.05rem}.kh9 button{position:relative;z-index:8}.rl{border-top:1px solid #e4e4e4!important}.sx .rl{border-top:2px solid #e4e4e4!important}.swr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-weight:600}.swt{-webkit-appearance:none;appearance:none;width:80px!important;height:40px;min-height:0!important;border-radius:20px;background:#c3cecb;position:relative;border:0;padding:0;flex:none;cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.18)}.swt:before{content:'';position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .18s}.swt:after{content:'অফ';position:absolute;right:13px;top:0;line-height:40px;font-size:.9rem;font-weight:800;color:#4b5a58}.swt:checked{background:linear-gradient(135deg,#0b8068,#12a150)}.swt:checked:before{left:44px}.swt:checked:after{content:'অন';right:auto;left:14px;color:#fff}html:not(.d3) *{box-shadow:none!important;text-shadow:none!important;transition:none!important;animation:none!important;filter:none!important}html:not(.d3) body{background:var(--bg)!important}.swc{display:flex;justify-content:center;margin:10px 0 4px}.d3l{position:relative;display:inline-block;width:132px;height:48px;margin:0!important;cursor:pointer}.d3l input{position:absolute;opacity:0;left:0;top:0;width:100%!important;height:100%!important;min-height:0!important;margin:0;z-index:2;cursor:pointer}.d3t{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:24px;background:#c3cecb;box-shadow:inset 0 2px 6px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-weight:800;font-size:1rem}.d3t:before{content:'';position:absolute;top:4px;left:4px;width:62px;height:40px;border-radius:20px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .18s}.d3t em{font-style:normal;position:relative;z-index:1}.d3t em:first-child{color:#1f2d2b}.d3t em:last-child{color:#4b5a58}.d3l input:checked~.d3t{background:linear-gradient(135deg,#0b8068,#12a150)}.d3l input:checked~.d3t:before{left:66px}.d3l input:checked~.d3t em:first-child{color:rgba(255,255,255,.9)}.d3l input:checked~.d3t em:last-child{color:#0b6e2d}.kh9{display:none}.sh:has(#sum) .kh9{display:block;margin-top:6px}
 .cbar{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;justify-content:space-between;align-items:center;background:var(--gr);color:var(--gi);border:0;border-radius:14px;padding:14px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.cbar[hidden]{display:none}
+.cbar[hidden]{display:none}body:has(#ov:not([hidden])) #qbar,body:has(#ov:not([hidden])) #cbar{display:none!important}
 #ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 #ov[hidden]{display:none}
 .sh{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -793,7 +793,7 @@ function groups(kind){
 
 /* ---------- sheet ---------- */
 function bkStash(){const b=document.getElementById('bkbox'),w=document.querySelector('.wrap');if(b&&w&&b.parentNode!==w){b.hidden=true;w.appendChild(b)}}
-function openSheet(h){bkStash();$('#shc').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden';const sh=$('#shc');if(sh){sh.scrollTop=0;requestAnimationFrame(()=>{sh.scrollTop=0})}}
+function openSheet(h){const _qb=$('#qbar'),_cb=$('#cbar');if(_qb)_qb.hidden=true;if(_cb)_cb.hidden=true;bkStash();$('#shc').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden';const sh=$('#shc');if(sh){sh.scrollTop=0;requestAnimationFrame(()=>{sh.scrollTop=0})}}
 function chMemSave(){
   if(!st.chal||st.chSaved)return;
   const m=st.chMem||(st.chMem={});
@@ -810,7 +810,7 @@ function closeSheet(){
   st.chEditId=null;
   if(st.chal&&!st.chSaved)st.chDraft=(st.cart&&st.cart.length)?{cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])}:null;
   if(st.dbl&&!st.dSaved)st.dDraft=(st.cart&&st.cart.length)?{cart:st.cart.map(c=>({...c})),f:fieldsOf(['dbn','dbp','dbj','dbjd','dpa','dpd'])}:null;
-  st.chSaved=null;st.dSaved=null;st.chal=false;st.dbl=false;st.dated=false;st.qNew=false;st.dkp=null;st.dkIE=null;bkStash();st.rbReturn='';st.rbPend=null;if(st.rbStash){if(st.rbid){(st.rbCarts||(st.rbCarts={}))[st.rbid]=st.cart.filter(c=>c&&prod(c.pid));if(st.rbid===st.qBill){st.qsel=st.cart.filter(c=>c&&prod(c.pid)).map(c=>c.pid);setTimeout(renderRb,0)}}st.cart=st.rbStash;st.rbStash=null;setTimeout(()=>{renderPos();renderCartBar()},0)}$('#ov').hidden=true;$('#shc').innerHTML='';document.body.style.overflow='';st.arm=null;st.pend=null;st.cur=null;st.sp=null;st.rbid=null}
+  st.chSaved=null;st.dSaved=null;st.chal=false;st.dbl=false;st.dated=false;st.qNew=false;st.dkp=null;st.dkIE=null;bkStash();st.rbReturn='';st.rbPend=null;if(st.rbStash){if(st.rbid){(st.rbCarts||(st.rbCarts={}))[st.rbid]=st.cart.filter(c=>c&&prod(c.pid));if(st.rbid===st.qBill){st.qsel=st.cart.filter(c=>c&&prod(c.pid)).map(c=>c.pid);setTimeout(renderRb,0)}}st.cart=st.rbStash;st.rbStash=null;setTimeout(()=>{renderPos();renderCartBar()},0)}$('#ov').hidden=true;$('#shc').innerHTML='';document.body.style.overflow='';st.arm=null;try{renderRb();renderCartBar()}catch(e){}st.pend=null;st.cur=null;st.sp=null;st.rbid=null}
 const head=t=>`<div class='sh-h'><b>${t}</b><button type='button' class='x' data-a='close' aria-label='বন্ধ করুন'>✕</button></div>`;
 
 /* ---------- render ---------- */
@@ -933,7 +933,7 @@ function renderRb(){
   const box=$('#rbpanel'),dbx=$('#dbpanel');if(!box)return;box.hidden=!st.canWrite;if(dbx)dbx.hidden=!st.canWrite;
   const tiles=(id,sel,act,nw,tm)=>{const el=$(id);if(!el)return;const h=qTiles(sel,act,nw,tm),k=String(h.length)+S.products.length+'|'+sel.join(',')+'|'+(tm||'');if(el.dataset.h!==k){el.innerHTML=h;el.dataset.h=k}};
   tiles('#qtiles',st.qsel||[],'qtile',true,st.cs1);tiles('#dtiles',st.dsel||[],'dtile',false,st.cs3);
-  const qb=$('#qbar');if(qb){const d=st.tab==='dbill',sel=(d?st.dsel:st.qsel)||[],n=sel.filter(id=>prod(id)).length;qb.hidden=!(st.canWrite&&(st.tab==='chalan'||d)&&n);qb.innerHTML=`<button type='button' class='qm' data-a='${d?'dgo':'qgo'}'><span>${d?'📅':'🚚'} ${bnn.format(n)} আইটেম</span><span>${d?'বিল করুন':'চালান করুন'} ›</span></button>`}
+  const qb=$('#qbar');if(qb){const d=st.tab==='dbill',sel=(d?st.dsel:st.qsel)||[],n=sel.filter(id=>prod(id)).length;qb.hidden=!(st.canWrite&&(st.tab==='chalan'||d)&&n&&$('#ov').hidden);qb.innerHTML=`<button type='button' class='qm' data-a='${d?'dgo':'qgo'}'><span>${d?'📅':'🚚'} ${bnn.format(n)} আইটেম</span><span>${d?'বিল করুন':'চালান করুন'} ›</span></button>`}
   const list=owe=>{const tm=((owe?st.cs1:st.cs2)||'').trim().toLowerCase();const a=[...S.running].filter(r=>(r.jdir==='owe')===owe&&(!tm||String(r.customer).toLowerCase().includes(tm))).sort((x,y)=>(y.ts||0)-(x.ts||0));return a.length?`<div class='mu' style='margin:12px 0 4px'>${owe?'চলতি চালান':'চলতি বিল'} (${bnn.format(a.length)})</div>`+a.map(r=>{const t=rbTotal(r),pd=rbPaid(r),bl=rbBal(r);return `<div class='card'><button type='button' class='cbtn' data-a='rbopen' data-id='${esc(r.id)}'><span><b>${esc(r.customer)}</b>${staleMark('r:'+r.id)}<br><span class='mu'>${esc(fdate(r.date))}, মোট ${money(t)}, জমা ${money(pd)}${r.jer>0?', জের '+money(r.jer):''}</span></span><span class='due'>${bl>0?'বাকি '+money(bl):(bl<0?'🚚 '+money(-bl):'সমান')}</span></button></div>`}).join(''):''};
   $('#rblist').innerHTML=list(true);const dl=$('#dblist');if(dl)dl.innerHTML=list(false);
 }
@@ -1893,7 +1893,7 @@ async function rbFinish(id){
 function cartTotal(){return r2(st.cart.reduce((a,c)=>a+c.qty*c.rate,0))}
 function renderCartBar(){
   const b=$('#cbar'),n=st.cart.length;
-  b.hidden=!(st.canWrite&&st.tab==='pos'&&n);
+  b.hidden=!(st.canWrite&&st.tab==='pos'&&n&&$('#ov').hidden);
   b.innerHTML=`<span>🛒 ${bnn.format(n)} আইটেম</span><span>${money(cartTotal())} &nbsp;${st.rbTarget?'চালানে যোগ করুন':'বিল করুন'} ›</span>`;
 }
 
