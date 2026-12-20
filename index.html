@@ -992,7 +992,7 @@ const DK_BAKI_MANUAL=true;
 function dkBakiGet(n,d){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkbaki&&c.dkbaki[d]!=null)return c.dkbaki[d];try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');const v=o[n+'|'+d];return v==null?'':v}catch(e){return ''}}
 async function dkBakiSet(n,d,v){try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');if(v===''||v==null)delete o[n+'|'+d];else o[n+'|'+d]=v;localStorage.setItem('dkbaki',JSON.stringify(o))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);try{const dkbaki={...((c&&c.dkbaki)||{})};if(v===''||v==null)delete dkbaki[d];else dkbaki[d]=v;if(c){c.dkbaki=dkbaki;const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkbaki})}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkbaki,ts:Date.now()})}catch(e){}}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.pkbaki'))ev.stopPropagation()},true);
-document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v)});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
@@ -1010,8 +1010,9 @@ function renderDk(){
     const D=dkDay(n,d),P=dkPage(n,d),sale=P.sale,isAct=act.includes(n),carried=auto.includes(n);
     const nm=`<div class='pkn'>${nmx(n)}${staleMark('dk:'+n)||staleMark('c:'+n)}</div>`;
     if(!P.jer&&!P.oth&&!P.pay&&!D.rows.length)return `<div class='pk' data-a='dkblk' data-name='${esc(n)}' role='button' tabindex='0'>${nm}<div class='pkx'>আজ কিছু নেই</div>${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`;
-    const paid=P.pay>0&&P.end<=0,part=P.pay>0&&P.end>0;
-    if(P.end>0)due=r2(due+P.end);
+    const mb=(DK_BAKI_MANUAL&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0,grand=r2(P.end+mb);
+    const paid=P.pay>0&&grand<=0,part=P.pay>0&&grand>0;
+    if(grand>0)due=r2(due+grand);
     const nx0=dkNext(n,d,P,isAct),nx=(nx0&&nx0<=today())?nx0:'',fwd=P.end>0&&!!nx;
     const it=(l,sub,v)=>`<div class='pki'><div>${l}${sub?`<div class='pks'>${sub}</div>`:''}</div><div>${v}</div></div>`;
     return `<div class='pk${paid?' paid':''}${carried?' cr':''}' data-a='dkblk' data-name='${esc(n)}' role='button' tabindex='0'>${nm}
@@ -1021,11 +1022,11 @@ function renderDk(){
     ${DK_BAKI_MANUAL&&(D.rows.length||P.oth)?`<div class='pkbaki'><span>বাকি</span><input type='text' inputmode='decimal' data-dkbaki='${esc(n)}' data-d='${esc(d)}' value='${esc(dkBakiGet(n,d))}' placeholder='হাতে বসান' aria-label='${esc(n)} বাকি'></div>`:''}
     ${P.jer?`<div class='pki pkg2' ${P.jd?`data-a='dkgo' data-d='${esc(P.jd)}' role='button'`:''}><div>জের${P.jd?' ›':''}<div class='pks'>${P.jd?esc(fdate(P.jd)):''}</div></div><div>${nf.format(Math.abs(P.jer))}${P.jer<0?' অগ্রিম':''}</div></div>`:''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(d))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
-    ${(P.end>0&&(P.pay>0||P.jer))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(P.end)}/-</div></div>`:''}
+    ${(grand>0&&(P.pay>0||P.jer||mb>0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
     ${nx?`<div class='pkx red'>${esc(fdate(nx))} তারিখে গেলো</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const dkAll=[...act,...rest,...auto],dkMeta={};
-  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d);dkMeta[n]={red:(P.pay>0&&P.end<=0)?1:0,rows:D.rows.length,tot:Math.abs(P.end)||Math.abs(P.sale)||0,i}});
+  dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=(DK_BAKI_MANUAL&&(D.rows.length||P.oth))?(parseFloat(dkBakiGet(n,d))||0):0,grand=r2(P.end+mb);dkMeta[n]={red:(P.pay>0&&grand<=0)?1:0,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
   const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
   const dl=(()=>{try{return new Date(d+'T00:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long'})+', '+new Date(d+'T00:00:00').toLocaleDateString(LOC,{year:'numeric'})}catch(e){return d}})();
