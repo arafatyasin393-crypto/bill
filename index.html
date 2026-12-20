@@ -321,6 +321,9 @@ select.lu{min-height:32px;padding:0 6px;border-radius:8px;border:1px solid var(-
 .pks{font-size:.72rem;color:#667;white-space:nowrap}
 .pki>div:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
 .pkt2{display:flex;justify-content:space-between;gap:6px;border-top:2.5px solid #00b83d;margin-top:6px;padding-top:4px;font-weight:800;font-size:1.05rem;color:#00b83d}
+.pkbaki{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;font-weight:800;font-size:.95rem;color:#1747ff}
+.pkbaki input{flex:1;min-width:0;box-sizing:border-box;border:0;border-bottom:1.5px dashed #1747ff;background:transparent;color:#1747ff;font:inherit;font-weight:800;text-align:right;padding:2px 1px;outline:none}
+.pkbaki input::placeholder{color:#9db4ff;font-size:.72rem;font-weight:600}
 .pkg2{color:#1747ff;font-weight:800}
 .pkg2 .pks{color:#1747ff;font-weight:500}
 .pk .red,.pkx.red{color:#ff1a1a;font-weight:800}
@@ -984,6 +987,12 @@ function dkNext(n,d,P,isAct){
   else{const df=Math.round((new Date(d+'T00:00:00')-new Date(P.jd+'T00:00:00'))/864e5);nx=dkAdd(P.jd,(Math.floor(df/5)+1)*5)}
   return (P.next&&P.next<nx)?P.next:nx;
 }
+/* হাতে বসানো বাকি (মনে রাখ: ইয়াছিন বললে সরিয়ে দিবা — DK_BAKI_MANUAL=false করলেই লাইন যাবে, সেভ করা অঙ্ক থাকবে) */
+const DK_BAKI_MANUAL=true;
+function dkBakiGet(n,d){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkbaki&&c.dkbaki[d]!=null)return c.dkbaki[d];try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');const v=o[n+'|'+d];return v==null?'':v}catch(e){return ''}}
+async function dkBakiSet(n,d,v){try{const o=JSON.parse(localStorage.getItem('dkbaki')||'{}');if(v===''||v==null)delete o[n+'|'+d];else o[n+'|'+d]=v;localStorage.setItem('dkbaki',JSON.stringify(o))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);try{const dkbaki={...((c&&c.dkbaki)||{})};if(v===''||v==null)delete dkbaki[d];else dkbaki[d]=v;if(c){c.dkbaki=dkbaki;const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkbaki})}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkbaki,ts:Date.now()})}catch(e){}}
+document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.pkbaki'))ev.stopPropagation()},true);
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v)});
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
@@ -1009,6 +1018,7 @@ function renderDk(){
     ${D.rows.map(r=>it(esc(r.name),esc(r.q)+'×'+nf.format(r.rate||0),nf.format(r.amt))).join('')}
     ${paid?`<svg class='pkxx' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><line x1='0' y1='0' x2='100' y2='100' vector-effect='non-scaling-stroke'/></svg>`:(fwd?`<svg class='pkxx blk' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><line x1='0' y1='0' x2='100' y2='100' vector-effect='non-scaling-stroke'/></svg>`:'')}
     ${(D.rows.length||P.oth)?`<div class='pkt2'><span>টাকা</span><span>${nf.format(Math.abs(r2(sale-P.jer)))}/-</span></div>`:''}
+    ${DK_BAKI_MANUAL&&(D.rows.length||P.oth)?`<div class='pkbaki'><span>বাকি</span><input type='text' inputmode='decimal' data-dkbaki='${esc(n)}' data-d='${esc(d)}' value='${esc(dkBakiGet(n,d))}' placeholder='হাতে বসান' aria-label='${esc(n)} বাকি'></div>`:''}
     ${P.jer?`<div class='pki pkg2' ${P.jd?`data-a='dkgo' data-d='${esc(P.jd)}' role='button'`:''}><div>জের${P.jd?' ›':''}<div class='pks'>${P.jd?esc(fdate(P.jd)):''}</div></div><div>${nf.format(Math.abs(P.jer))}${P.jer<0?' অগ্রিম':''}</div></div>`:''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(d))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
     ${(P.end>0&&(P.pay>0||P.jer))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(P.end)}/-</div></div>`:''}
