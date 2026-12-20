@@ -1699,12 +1699,11 @@ function chalanSheet(){
   <button type='button' class='lnk' data-a='chgo' style='width:100%;margin-top:10px;min-height:46px'>✅ শুধু চালান সেভ করুন (প্রিন্ট ছাড়া)</button>
   <button type='button' class='btn full' data-a='chclr' style='margin-top:18px;min-height:48px;background:linear-gradient(135deg,#e0584a,#b3261e);color:#fff'>🗑 মুছুন</button>
   <div class='msg' id='cmsg' role='status'></div><div class='msg' id='rmsg' role='status'></div>
-  <button type='button' class='sheetbar' data-a='chview'><span>🚚 ${bnn.format(st.cart.length)} আইটেম</span><span id='sbtot'>${money(cartTotal())} &nbsp;চালান করুন ›</span></button>`;
+`;
 }
 function chalanSum(){
   const el=$('#csum');if(!el)return;
   const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(),l=g('#chl'),f=g('#chf'),j=g('#chj'),pa=g('#chpa'),net=r2(t-l-f-j),rest=r2(net-pa);
-  const sb=$('#sbtot');if(sb)sb.innerHTML=money(t)+' &nbsp;চালান করুন ›';
   el.innerHTML=`<div class='mu'>মোট টাকা ${money(t)}${l>0?', − লেবার '+money(l):''}${f>0?', − ভাড়া '+money(f):''}${j>0?', − জের '+money(j):''}${pa>0?', জমা '+money(pa):''}</div><div class='mu'>${rest<0?'বাকি, আমরা পাব':'চালানের টাকা'}</div><div class='big'>${money(Math.abs(rest))}</div>`;
 }
 function dbillSheet(){
@@ -2764,7 +2763,7 @@ document.getElementById('bkopen').onclick=function(){
    if(k==='⌫'){var v=cur.value,s=cur.selectionStart==null?v.length:cur.selectionStart,en=cur.selectionEnd==null?s:cur.selectionEnd;
      if(s===en&&s>0)s--;cur.value=v.slice(0,s)+v.slice(en);try{cur.setSelectionRange(s,s)}catch(e){}cur.dispatchEvent(new Event('input',{bubbles:true}))}
    else if(k==='ঠিক আছে'){var c=cur;hide();c.blur()}
-   else if(k==='বিল করুন'){var bar=document.querySelector('.sheetbar');hide();if(bar)bar.click();else{var b=document.createElement('button');b.type='button';b.dataset.a='checkout';b.style.display='none';document.body.appendChild(b);b.click();b.remove()}}
+   else if(k==='বিল করুন'){var bar=document.querySelector('.sheetbar');hide();if(bar)bar.click();else{var b=document.createElement('button');b.type='button';b.dataset.a=document.querySelector('#csum')?'chview':'checkout';b.style.display='none';document.body.appendChild(b);b.click();b.remove()}}
    else ins(k)});
 })();
 </script>
