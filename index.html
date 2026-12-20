@@ -1706,19 +1706,20 @@ function chalanSum(){
   const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(),l=g('#chl'),f=g('#chf'),j=g('#chj'),pa=g('#chpa'),net=r2(t-l-f-j),rest=r2(net-pa);
   el.innerHTML=`<div class='mu'>মোট টাকা ${money(t)}${l>0?', − লেবার '+money(l):''}${f>0?', − ভাড়া '+money(f):''}${j>0?', − জের '+money(j):''}${pa>0?', জমা '+money(pa):''}</div><div class='mu'>${rest<0?'বাকি, আমরা পাব':'চালানের টাকা'}</div><div class='big'>${money(Math.abs(rest))}</div>`;
 }
+function dbName(){const q=((st.cs2||'').trim().replace(/\s+/g,' '));if(!q)return'';const gs=groups(),ex=gs.find(x=>x.name===q);if(ex)return ex.name;const m=gs.filter(x=>String(x.name).toLowerCase().includes(q.toLowerCase()));return m.length===1?m[0].name:q}
 function dbillSheet(){
+  const nm=dbName(),g=nm?groups().find(x=>x.name===nm):null;
   return `${head('তারিখ সহ বিল')}<div id='dsum' class='sumtop'></div>
   <div id='rbcart'>${cartRows()}</div>
-  <label for='dbn'>নাম</label><div class='sbar'><input id='dbn' list='custs' maxlength='80' placeholder='যেমন: করিম ব্যাপারী'></div>
-  <label for='dbp'>ফোন (ইচ্ছা হলে)</label><input type='tel' id='dbp' inputmode='tel' maxlength='20'>
-  <label>জের (পুরনো টাকা) ও তারিখ</label><div class='r2'><div><input id='dbj' inputmode='decimal' placeholder='' aria-label='জের'></div><div><input type='date' id='dbjd' aria-label='জেরের তারিখ'></div></div>
+  <label for='dbn'>নাম</label><div class='sbar'><input id='dbn' list='custs' maxlength='80' placeholder='যেমন: করিম ব্যাপারী' value='${esc(nm)}'></div>
+  <label for='dbp'>ফোন (ইচ্ছা হলে)</label><input type='tel' id='dbp' inputmode='tel' maxlength='20' value='${esc(nm?(phoneOf(nm)||''):'')}'>
+  <label>জের (পুরনো টাকা) ও তারিখ</label><div class='r2'><div><input id='dbj' inputmode='decimal' placeholder='' aria-label='জের' value='${g&&g.due>0?g.due:''}'></div><div><input type='date' id='dbjd' aria-label='জেরের তারিখ' value='${g&&g.due>0?esc(g.last||''):''}'></div></div>
   <label for='dpa'>জমা পেলাম (টাকা)</label><input id='dpa' inputmode='decimal' placeholder=''>
   <label for='dpd'>জমা পেলাম তারিখ (ফাঁকা থাকলে আজ)</label><input type='date' id='dpd'>
   <div style='display:flex;gap:8px;margin-top:12px'><button type='button' class='btn' data-a='dpay' style='flex:1 1 0;min-width:0;padding:6px 8px;min-height:56px;font-size:1rem;font-weight:800;line-height:1.25;background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>✅ পরিশোধ (সব টাকা জমা)</button><button type='button' class='btn' data-a='dpclr' style='flex:0 0 auto;min-width:96px;padding:6px 14px;white-space:nowrap;min-height:56px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg,#e0584a,#b3261e);color:#fff'>🗑 মুছুন</button></div>
   <button type='button' class='btn full' data-a='dprn' style='margin-top:12px;min-height:60px;font-size:1.2rem;font-weight:800'>🖨 প্রিন্ট</button>
   <button type='button' class='btn full' data-a='dsave' style='margin-top:10px;min-height:60px;font-size:1.2rem;font-weight:800'>📅 বিল করুন</button>
-  <div class='msg' id='cmsg' role='status'></div>
-  <button type='button' class='sheetbar' data-a='dsave'><span>📅 ${bnn.format(st.cart.length)} আইটেম</span><span id='sbtot'>${money(cartTotal())} &nbsp;বিল করুন ›</span></button>`;
+  <div class='msg' id='cmsg' role='status'></div>`;
 }
 function dbillSum(){
   const el=$('#dsum');if(!el)return;
@@ -2468,7 +2469,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dper'){st.dper=b.dataset.v;renderExtra()}
   else if(a==='dtile'){const p=prod(b.dataset.pid);if(p){(st.dsel||(st.dsel=[])).push(p.id);renderRb()}}
   else if(a==='dclr'){st.dsel=[];renderRb()}
-  else if(a==='dgo'){const ids=(st.dsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.dDraft&&st.dDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);return k>=0?od.splice(k,1)[0]:{pid:id,qty:0,rate:prod(id).price,date:today()}});st.dated=true;openSheet(dbillSheet());st.dbl=true;{const f=(st.dDraft&&st.dDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();dbillSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
+  else if(a==='dgo'){const ids=(st.dsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.dDraft&&st.dDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);return k>=0?od.splice(k,1)[0]:{pid:id,qty:0,rate:prod(id).price,date:today()}});st.dated=true;openSheet(dbillSheet());st.dbl=true;{const f=(st.dDraft&&st.dDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}const nm=dbName();if(nm){const ne=$('#dbn'),pe=$('#dbp');if(ne)ne.value=nm;if(pe&&phoneOf(nm))pe.value=phoneOf(nm)}}$('#rbcart').innerHTML=cartRows();dbillSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
   else if(a==='dpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),all=r2(cartTotal()+g('#dbj')),e=$('#dpa');if(e){e.value=all>0?String(all):'';dbillSum()}}
   else if(a==='dpclr'){const e=$('#dpa'),d=$('#dpd');if(e)e.value='';if(d)d.value='';dbillSum()}
   else if(a==='dsave')dbillView(false);
@@ -2518,7 +2519,7 @@ document.addEventListener('input',ev=>{
   else if(t.id==='cs1'){st.cs1=t.value;renderRb()}
   else if(t.id==='cs2'){st.cs2=t.value;renderRb()}
   else if(t.id==='cs3'){st.cs3=t.value;renderRb()}
-  else if(t.id==='dbn'){const nm=t.value.trim().replace(/\s+/g,' '),ph=phoneOf(nm),pe=$('#dbp'),g=groups().find(x=>x.name===nm);if(ph&&pe&&!pe.value)pe.value=ph;if(g&&g.due>0&&$('#dbj')&&!$('#dbj').value){$('#dbj').value=g.due;if($('#dbjd'))$('#dbjd').value=g.last||'';dbillSum()}}
+  else if(t.id==='dbn'){st.cs2=t.value;const ce=$('#cs2');if(ce)ce.value=t.value;const nm=t.value.trim().replace(/\s+/g,' '),ph=phoneOf(nm),pe=$('#dbp'),g=groups().find(x=>x.name===nm);if(ph&&pe&&!pe.value)pe.value=ph;if(g&&g.due>0&&$('#dbj')&&!$('#dbj').value){$('#dbj').value=g.due;if($('#dbjd'))$('#dbjd').value=g.last||'';dbillSum()}}
   else if(t.id==='dbj'||t.id==='dpa')dbillSum()
   else if(t.id==='chn'){const ph=phoneOf(t.value.trim().replace(/\s+/g,' ')),pe=$('#chp');if(ph&&pe&&!pe.value)pe.value=ph}
   else if(t.id==='chl'||t.id==='chf'||t.id==='chj'||t.id==='chpa')chalanSum()
@@ -2763,7 +2764,7 @@ document.getElementById('bkopen').onclick=function(){
    if(k==='⌫'){var v=cur.value,s=cur.selectionStart==null?v.length:cur.selectionStart,en=cur.selectionEnd==null?s:cur.selectionEnd;
      if(s===en&&s>0)s--;cur.value=v.slice(0,s)+v.slice(en);try{cur.setSelectionRange(s,s)}catch(e){}cur.dispatchEvent(new Event('input',{bubbles:true}))}
    else if(k==='ঠিক আছে'){var c=cur;hide();c.blur()}
-   else if(k==='বিল করুন'){var bar=document.querySelector('.sheetbar');hide();if(bar)bar.click();else{var b=document.createElement('button');b.type='button';b.dataset.a=document.querySelector('#csum')?'chview':'checkout';b.style.display='none';document.body.appendChild(b);b.click();b.remove()}}
+   else if(k==='বিল করুন'){var bar=document.querySelector('.sheetbar');hide();if(bar)bar.click();else{var b=document.createElement('button');b.type='button';b.dataset.a=document.querySelector('#csum')?'chview':(document.querySelector('#dsum')?'dsave':'checkout');b.style.display='none';document.body.appendChild(b);b.click();b.remove()}}
    else ins(k)});
 })();
 </script>
