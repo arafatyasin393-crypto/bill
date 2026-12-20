@@ -1753,15 +1753,22 @@ function dbillBack(){
   for(const i in bk.f){const e=$('#'+i);if(e&&bk.f[i])e.value=bk.f[i]}
   $('#rbcart').innerHTML=cartRows();dbillSum();
 }
+async function dbillSaveCore(){
+  const r=st.dPre;if(!r||!r.name)return null;
+  const {doc,nl,name}=r;
+  const ref=await col.running.add(doc);
+  await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
+  st.dPre=null;st.dsel=[];st.dSaved=1;st.dDraft=null;
+  return {ref,doc};
+}
 async function dbillCommit(){
   const r=st.dPre;if(!r)return;
   const msg=t=>fmsg('#rmsg',t,'err');
   if(!r.name){msg('নাম লিখুন। ফিরে গিয়ে নাম দিন।');return}
-  const {doc,nl,name}=r;
   try{
-    const ref=await col.running.add(doc);
-    await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
-    st.dPV=false;st.dPre=null;st.dBack=null;st.dsel=[];st.dSaved=1;st.dDraft=null;closeSheet();render();renderRb();openSheet(rbSheet({id:ref.id,...doc}));st.rbid=ref.id;
+    const sv=await dbillSaveCore();if(!sv)return;
+    st.dPV=false;st.dBack=null;st.cs2='';st.cs3='';['cs2','cs3'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+    closeSheet();render();renderRb();openSheet(rbSheet({id:sv.ref.id,...sv.doc}));st.rbid=sv.ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।')}
 }
 async function chalanView(){
@@ -1828,7 +1835,7 @@ async function chalanSave(payAll){
 }
 async function chalanGo(payAll){
   const id=await chalanSave(payAll);if(!id)return;
-  closeSheet();render();renderRb();fmsg('#qrmsg','✓ চালান হয়েছে। প্রিন্ট বা জমার জন্য নিচের তালিকা থেকে খুলুন।','ok');
+  clearPrinted('chalan','✓ চালান হয়েছে। প্রিন্ট বা জমার জন্য নিচের তালিকা থেকে খুলুন।');render();
 }
 function rbNewSheet(){
   return `${head('নতুন রানিং বিল')}<div class='mu'>যে কারো নাম দিন, ব্যাপারী হোক বা গ্রাহক। একই নামে আবার বিল করলে নতুন আলাদা বিল হবে, আগেরটার সাথে যোগ হবে না। পুরনো টাকা থাকলে জেরে লিখুন।</div>
@@ -1982,6 +1989,7 @@ async function autoSavePrint(){
         if(st.doc)st.doc.src='chalan';
       }
     }
+    if(st.dPV&&st.dPre&&st.dPre.name){try{await dbillSaveCore()}catch(e){return false}}
     return true;
   })();
   try{return await st._autoSaving}finally{st._autoSaving=null}
@@ -2001,7 +2009,7 @@ async function saveMemo0(o){
     const ref=await col.memos.add({...rec});rec.id=ref.id;
     await Promise.all(rec.items.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
     if(led)await memoLedger(rec,ref.id);
-    st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';
+    st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';{const qe=$('#q');if(qe)qe.value=''}st._freshMemo=ref.id;
     st.draft=null;
     if(o.khata){closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
     render();showSlip(rec,true);return ref.id;
@@ -2162,15 +2170,35 @@ async function pngPdf(blob,mm){
   return new Blob(parts,{type:'application/pdf'});
 }
 
+/* ২০-১২-২০২৬: বিল প্রিন্ট/সেভ হয়ে গেলে মাল সিলেক্ট, বার, নাম ও খোঁজা সব চলে যাবে — পেজ পরিষ্কার থাকবে */
+function clearPrinted(kind,msg){
+  if(kind==='chalan'||kind==='chalanpv'){
+    st.chPV=false;st.chBack=null;closeSheet();
+    st.qsel=[];st.chMem={};st.chDraft=null;st.chLastId=null;st.chSaved=null;st.chEditId=null;st.chname='';st.cs1='';
+    if(st.rbCarts&&st.qBill)delete st.rbCarts[st.qBill];
+    ['chname','cs1'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+    renderRb();fmsg('#qrmsg',msg||'✓ চালান সেভ হয়েছে','ok');
+  }else if(kind==='dbill'){
+    st.dPV=false;st.dPre=null;st.dBack=null;closeSheet();
+    st.dsel=[];st.dDraft=null;st.cs2='';st.cs3='';
+    ['cs2','cs3'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+    renderRb();
+  }else if(kind==='memo'){
+    const cur=st.cur,doc=st.doc;closeSheet();st.cur=cur;st.doc=doc;
+    st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';st.draft=null;
+    ['sname','q'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+    renderPos();renderCartBar();
+  }
+}
 function returnAfterPrint(){
   const nm=String((st.doc&&st.doc.name)||'');
-  const kind=st.chPV?'chalanpv':((st.doc&&st.doc.src==='chalan')||nm.startsWith('chalan-')?'chalan':(nm.startsWith('memo-')&&st.cur?'memo':null));
+  const kind=st.chPV?'chalanpv':(st.dPV?'dbill':((st.chal&&((st.doc&&st.doc.src==='chalan')||nm.startsWith('chalan-')))?'chalan':(nm.startsWith('memo-')&&st.cur&&st._freshMemo&&st.cur.id===st._freshMemo?'memo':null)));
   if(!kind)return;
   let done=false,left=document.visibilityState==='hidden';
   const go=()=>{if(done)return;done=true;cleanup();
-    if(kind==='chalanpv'){chalanBack();const e=$('#cmsg');if(e){e.textContent='✓ সেভ হয়েছে, চালানে ফিরে এসেছেন';e.className='msg ok'}}
-    else if(kind==='chalan'){const e=$('#cmsg')||rmsgEl();if(e){e.textContent='✓ চালান সেভ হয়েছে';e.className='msg ok'}}
-    else if(kind==='memo'&&st.cur){showSlip(st.cur,true);const e=rmsgEl();if(e){e.textContent='✓ বিল সেভ হয়েছে';e.className='msg ok'}}
+    if(kind==='dbill'&&!st.dSaved){const e=rmsgEl();if(e){e.textContent='নাম নেই, তাই বিল সেভ হয়নি। ফিরে গিয়ে নাম দিয়ে সেভ করুন।';e.className='msg err'}return}
+    if(kind==='memo')st._freshMemo=null;
+    clearPrinted(kind);
   };
   const onVis=()=>{if(document.visibilityState==='hidden')left=true;else if(left)setTimeout(go,400)};
   const onShow=()=>{if(left)setTimeout(go,400)};
