@@ -1893,7 +1893,7 @@ async function rbFinish(id){
 function cartTotal(){return r2(st.cart.reduce((a,c)=>a+c.qty*c.rate,0))}
 function renderCartBar(){
   const b=$('#cbar'),n=st.cart.length;
-  b.hidden=!(st.canWrite&&st.tab==='pos'&&n&&$('#ov').hidden);
+  b.hidden=true; /* ২০-১২-২০২৬: বিক্রি পেজে আইটেম/বিল করুন বার বাদ — মাল টাচ করলেই বিক্রির তালিকা খুলবে */
   b.innerHTML=`<span>🛒 ${bnn.format(n)} আইটেম</span><span>${money(cartTotal())} &nbsp;${st.rbTarget?'চালানে যোগ করুন':'বিল করুন'} ›</span>`;
 }
 
@@ -2358,7 +2358,7 @@ document.addEventListener('click',async ev=>{
   const a=b.dataset.a,v=b.dataset.v,id=b.dataset.id,n=+b.dataset.n;
   if(a==='board'){const all=[['pos','🛒','বিক্রি'],['dk','📖','দৈনিক খাতা'],['day','📅','দৈনিক হিসাব'],['items','📦','মালামাল'],['baki','📒','বাকি খাতা'],['chalan','🚚','চালান'],['dbill','📅','তারিখ সহ বিল'],['memo','🧾','বিলিং'],['contacts','📇','যোগাযোগ'],['dash','📊','ড্যাশবোর্ড'],['hal','📔','হালখাতা'],['ghor','🏠','ঘর খরচ'],['tag','⏰','তাগাদা'],['calc','🧮','ক্যালকুলেটর']].filter(x=>st.canWrite||(x[0]!=='pos'&&x[0]!=='chalan'&&x[0]!=='dbill'));openSheet(head('বোর্ড')+`<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px'>`+all.map(([k,i,l])=>`<button type='button' data-a='tab' data-v='${k}' style='min-height:76px;border-radius:16px;font-size:.85rem;padding:6px 2px'><span style='display:block;font-size:1.6rem'>${i}</span>${l}</button>`).join('')+`</div>`)} if(a==='tab'){closeSheet();setTab(v)}
   else if(a==='cat'){st.cat=v;renderPos()}
-  else if(a==='add'){if(!st.canWrite)return;const p=prod(id);if(p){if(!st.cart.length){st.cust=(($('#sname')||{}).value||'').trim();st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.jerAuto=false}st.cart.push({pid:id,qty:0,rate:p.price})}renderPos();renderCartBar()}
+  else if(a==='add'){if(!st.canWrite)return;const p=prod(id);if(p){if(!st.cart.length){st.cust=(($('#sname')||{}).value||'').trim();st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.jerAuto=false}st.cart.push({pid:id,qty:0,rate:p.price});renderPos();renderCartBar();openCart()}}
   else if(a==='cart')openCart();
   else if(a==='inc'){const pp=prod(st.cart[n].pid),stp=hasBag(pp)&&pp.unit==='কেজি'?pp.perBag:1;st.cart[n].qty=r4(st.cart[n].qty+stp);if($('#rbcart')){rbCartRefresh();return}openCart();renderPos()}
   else if(a==='dec'){const pp=prod(st.cart[n].pid),stp=hasBag(pp)&&pp.unit==='কেজি'?pp.perBag:1,pid0=st.cart[n].pid;st.cart[n].qty=r4(st.cart[n].qty-stp);if(st.cart[n].qty<=0){st.cart.splice(n,1);if(cartGone(pid0))return}if($('#rbcart')){rbCartRefresh();return}if(st.cart.length)openCart();else closeSheet();renderPos();renderCartBar()}
