@@ -276,7 +276,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .rtile .im.sm{width:46px;height:46px}
 .rtile span{font-size:.72rem;font-weight:600;text-align:center;line-height:1.15;overflow-wrap:anywhere}
 .rtile:active{background:var(--soft)}
-.rtile.sel{border:2px solid #1d9b4f;background:rgba(29,155,79,.18);position:relative}
+.rtile.sel{border:2px solid #1d9b4f;background:rgba(29,155,79,.18);position:relative}.pc.sel{border:2px solid #1d9b4f;background:rgba(29,155,79,.18)}
 .rtile{position:relative}.rtile .qb{position:absolute;top:2px;right:3px;background:#1d9b4f;color:#fff;border-radius:11px;min-width:22px;padding:0 6px;font-size:.8rem;font-weight:700;line-height:22px;text-align:center}.cbar .qm{flex:1;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}.cbar .qx{background:rgba(255,255,255,.25);color:inherit;border:0;border-radius:10px;font:inherit;min-width:40px;min-height:36px;margin-left:10px;cursor:pointer}.rtile.sel::after{display:none!important}
 .rtile.sel::after{content:'✓';position:absolute;top:2px;right:4px;color:#fff;background:#1d9b4f;border-radius:50%;width:18px;height:18px;font-size:.7rem;line-height:18px;text-align:center}
 .rc{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='170'%3E%3Ctext x='150' y='95' transform='rotate%28-24 150 95%29' text-anchor='middle' font-size='22' font-weight='700' font-family='Noto Sans Bengali,Hind Siliguri,sans-serif' fill='%23f3f3f3'%3E%E0%A6%86%E0%A6%95%E0%A6%B0%E0%A6%BE%E0%A6%AE %E0%A6%AC%E0%A6%BE%E0%A6%A3%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%AF %E0%A6%AD%E0%A6%BE%E0%A6%A3%E0%A7%8D%E0%A6%A1%E0%A6%BE%E0%A6%B0%3C/text%3E%3C/svg%3E");background-size:300px 170px;background-repeat:no-repeat;background-position:center}
@@ -920,7 +920,7 @@ function qTiles(sel,act,nw,term){
   const tm=(term||'').trim().toLowerCase();
   const ps=S.products.filter(p=>!tm||String(p.name).toLowerCase().includes(tm)).sort((a,b)=>rk(a)-rk(b));
   const cnt={};(sel||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1});
-  const tl=ps.map(p=>`<button type='button' class='rtile${cnt[p.id]?' sel':''}' style='--h:${hueOf(p.name)}' data-a='${act}' data-pid='${esc(p.id)}'>${pimg(p,1)}<span>${esc(p.name)}</span>${cnt[p.id]?`<b class='qb'>${bnn.format(cnt[p.id])}</b>`:''}</button>`);
+  const tl=ps.map(p=>`<button type='button' class='rtile${cnt[p.id]?' sel':''}' style='--h:${hueOf(p.name)}' data-a='${act}' data-pid='${esc(p.id)}'>${pimg(p,1)}<span>${esc(p.name)}</span></button>`);
   if(nw)tl.splice(1,0,`<button type='button' class='rtile' data-a='qnewp'><span class='im sm' style='--h:150'><i class='em'>＋</i></span><span>নতুন মাল</span></button>`);
   return `<div class='rtiles'>${tl.join('')}</div>`;
 }
@@ -1125,8 +1125,8 @@ function renderPos(){
   const rk=p=>{const k=KEYI.indexOf(p.name);return k<0?99:k};
   const ps=S.products.filter(p=>(!t||p.name.toLowerCase().includes(t))).sort((a,c)=>rk(a)-rk(c));
   $('#pgrid').innerHTML=ps.length?`<div class='grid'>${ps.map(p=>{
-    const s=b[p.id]||0,cl=st.cart.filter(x=>x.pid===p.id),c=cl.length?{qty:cl.reduce((a,x)=>a+x.qty,0)||cl.length}:null;
-    return `<button type='button' class='pc' style='--h:${hueOf(p.name)}' data-a='add' data-id='${esc(p.id)}'>${pimg(p)}<b>${esc(p.name)}</b><span class='mu'>${money(p.price)} / ${esc(p.unit)}</span>${p.name==='লেবার'?'':stockHTML(p,s)}${KEYI.includes(p.name)?tdyHTML(p,T):''}${c?`<span class='bd'>${nf.format(c.qty)}</span>`:''}</button>`}).join('')}</div>`
+    const s=b[p.id]||0,cl=st.cart.filter(x=>x.pid===p.id),c=cl.length?{qty:cl.reduce((a,x)=>a+x.qty,0)}:null;
+    return `<button type='button' class='pc${cl.length?' sel':''}' style='--h:${hueOf(p.name)}' data-a='add' data-id='${esc(p.id)}'>${pimg(p)}<b>${esc(p.name)}</b><span class='mu'>${money(p.price)} / ${esc(p.unit)}</span>${p.name==='লেবার'?'':stockHTML(p,s)}${KEYI.includes(p.name)?tdyHTML(p,T):''}${c&&c.qty>0?`<span class='bd'>${nf.format(c.qty)}</span>`:''}</button>`}).join('')}</div>`
     :`<div class='empty'>${S.products.length?'এই নামে কোনো মাল নেই।':'এখনো কোনো মাল যোগ হয়নি। নিচের মালামাল ট্যাবে গিয়ে প্রথম মাল যোগ করুন।'}</div>`;
   const gr=$('#pgrid .grid');if(gr&&!t&&st.canWrite){const nk=ps.filter(p=>rk(p)<99).length,tmp=document.createElement('div');tmp.innerHTML=dkTile();gr.insertBefore(tmp.firstChild,gr.children[nk]||null)}
 }
@@ -1768,7 +1768,7 @@ async function dbillCommit(){
   if(!r.name){msg('নাম লিখুন। ফিরে গিয়ে নাম দিন।');return}
   try{
     const sv=await dbillSaveCore();if(!sv)return;
-    st.dPV=false;st.dBack=null;st.cs2='';st.cs3='';['cs2','cs3'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+    st.dPV=false;st.dBack=null;zeroQty(st.dDraft&&st.dDraft.cart);st.cs2='';st.cs3='';['cs2','cs3'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
     closeSheet();render();renderRb();openSheet(rbSheet({id:sv.ref.id,...sv.doc}));st.rbid=sv.ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।')}
 }
@@ -2012,7 +2012,7 @@ async function saveMemo0(o){
     if(led)await memoLedger(rec,ref.id);
     st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';{const qe=$('#q');if(qe)qe.value=''}st._freshMemo=ref.id;
     st.draft=null;
-    if(o.khata){closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
+    if(o.khata){zeroQty(st.cart);closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
     render();showSlip(rec,true);return ref.id;
   }catch(e){say('সেভ হয়নি। আবার চেষ্টা করুন।','err');return null}
 }
@@ -2172,20 +2172,21 @@ async function pngPdf(blob,mm){
 }
 
 /* ২১-১২-২০২৬: বিল প্রিন্ট/সেভ হয়ে গেলে নাম মুছে যাবে, সিলেক্ট করা মাল পেজেই সিলেক্ট থাকবে (টাচ করলে তালিকায় আগের পরিমাণ×দাম আসবে) */
+function zeroQty(a){(a||[]).forEach(c=>{if(c)c.qty=0})}
 function clearPrinted(kind,msg){
   if(kind==='chalan'||kind==='chalanpv'){
-    st.chPV=false;st.chBack=null;closeSheet();
+    st.chPV=false;st.chBack=null;closeSheet();zeroQty(st.chDraft&&st.chDraft.cart);if(st.chMem)Object.values(st.chMem).forEach(m=>{m.qty=0});
     st.chLastId=null;st.chSaved=null;st.chEditId=null;st.chKey='';st.chname='';st.cs1='';if(st.chDraft&&st.chDraft.f){for(const i of ['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])delete st.chDraft.f[i]}
     if(st.rbCarts&&st.qBill)delete st.rbCarts[st.qBill];
     ['chname','cs1'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
     renderRb();fmsg('#qrmsg',msg||'✓ চালান সেভ হয়েছে','ok');
   }else if(kind==='dbill'){
-    st.dPV=false;st.dPre=null;st.dBack=null;closeSheet();
+    st.dPV=false;st.dPre=null;st.dBack=null;closeSheet();zeroQty(st.dDraft&&st.dDraft.cart);
     st.cs2='';st.cs3='';if(st.dDraft)st.dDraft.f={};
     ['cs2','cs3'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
     renderRb();
   }else if(kind==='memo'){
-    const cur=st.cur,doc=st.doc;closeSheet();st.cur=cur;st.doc=doc;
+    const cur=st.cur,doc=st.doc;closeSheet();st.cur=cur;st.doc=doc;zeroQty(st.cart);
     st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';st.draft=null;
     ['sname','q'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
     renderPos();renderCartBar();
@@ -2534,7 +2535,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='dlpdf')dlPdf();
   else if(a==='btprint')btPrint();
   else if(a==='pr'){if(!await autoSavePrint())return;try{try{$('#rcpt').innerHTML=await slipImgTag();const im=$('#rcpt img');await im.decode();pageSize(Math.ceil(parseFloat(st.w)*im.naturalHeight/im.naturalWidth)+6);addEventListener('afterprint',()=>pageSize(0),{once:true})}catch(e){}window.print();setTimeout(smsAfterPrint,1500);returnAfterPrint()}catch(e){fmsg('#rmsg','প্রিন্ট চালু হয়নি। ফাইল নামিয়ে প্রিন্ট দিন।','err')}}
-  else if(a==='new'){if(st.draft&&st.arm!=='new'){st.arm='new';b.textContent='নিশ্চিত? সেভ ছাড়া স্লিপ মুছে যাবে';b.classList.add('arm');return}st.arm=null;st.draft=null;st.q='';st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';closeSheet();render();setTab('pos')}
+  else if(a==='new'){if(st.draft&&st.arm!=='new'){st.arm='new';b.textContent='নিশ্চিত? সেভ ছাড়া স্লিপ মুছে যাবে';b.classList.add('arm');return}st.arm=null;st.draft=null;zeroQty(st.cart);st.q='';st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';closeSheet();render();setTab('pos')}
   else if(a==='arot'){if(st.canWrite){$('#arotF').hidden=false;$('#arotIn1').focus()}}
 });
 document.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a=xins]');if(!b)return;ev.preventDefault();const inp=b.closest('.ctl').querySelector('input.qr');if(!inp)return;inp.focus({preventScroll:true});let v=inp.value,st0=inp.selectionStart==null?v.length:inp.selectionStart,en=inp.selectionEnd==null?st0:inp.selectionEnd;if(!/[×xX*]/.test(v)){inp.value=v.slice(0,st0)+'×'+v.slice(en);const pos=st0+1;try{inp.setSelectionRange(pos,pos)}catch(e){}inp.dispatchEvent(new Event('input',{bubbles:true}))}else{const pos=v.search(/[×xX*]/)+1;try{inp.setSelectionRange(pos,pos)}catch(e){}}},true);
