@@ -918,10 +918,10 @@ function render(){
 function qTiles(sel,act,nw,term){
   const rk=p=>{const k=KEYI.indexOf(p.name);return k<0?99:k};
   const tm=(term||'').trim().toLowerCase();
-  const ps=S.products.filter(p=>!tm||String(p.name).toLowerCase().includes(tm)).sort((a,b)=>rk(a)-rk(b));
   const cnt={};(sel||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1});
+  const ps=S.products.filter(p=>!tm||String(p.name).toLowerCase().includes(tm)).sort((a,b)=>((cnt[b.id]?1:0)-(cnt[a.id]?1:0))||rk(a)-rk(b));
   const tl=ps.map(p=>`<button type='button' class='rtile${cnt[p.id]?' sel':''}' style='--h:${hueOf(p.name)}' data-a='${act}' data-pid='${esc(p.id)}'>${pimg(p,1)}<span>${esc(p.name)}</span></button>`);
-  if(nw)tl.splice(1,0,`<button type='button' class='rtile' data-a='qnewp'><span class='im sm' style='--h:150'><i class='em'>＋</i></span><span>নতুন মাল</span></button>`);
+  if(nw)tl.splice(Math.max(1,ps.filter(p=>cnt[p.id]).length),0,`<button type='button' class='rtile' data-a='qnewp'><span class='im sm' style='--h:150'><i class='em'>＋</i></span><span>নতুন মাল</span></button>`);
   return `<div class='rtiles'>${tl.join('')}</div>`;
 }
 function qTile(pid){
@@ -931,6 +931,7 @@ function qTile(pid){
 }
 function renderRb(){
   const box=$('#rbpanel'),dbx=$('#dbpanel');if(!box)return;box.hidden=!st.canWrite;if(dbx)dbx.hidden=!st.canWrite;
+  [['cs1',st.cs1],['cs2',st.cs2],['cs3',st.cs3],['chname',st.chname]].forEach(([i,v])=>{const e=$('#'+i);if(e&&document.activeElement!==e&&e.value!==(v||''))e.value=v||''});
   const tiles=(id,sel,act,nw,tm)=>{const el=$(id);if(!el)return;const h=qTiles(sel,act,nw,tm),k=String(h.length)+S.products.length+'|'+sel.join(',')+'|'+(tm||'');if(el.dataset.h!==k){el.innerHTML=h;el.dataset.h=k}};
   tiles('#qtiles',st.qsel||[],'qtile',true,st.cs1);tiles('#dtiles',st.dsel||[],'dtile',false,st.cs3);
   const qb=$('#qbar');if(qb){const d=st.tab==='dbill',sel=(d?st.dsel:st.qsel)||[],n=sel.filter(id=>prod(id)).length;qb.hidden=!(st.canWrite&&(st.tab==='chalan'||d)&&n&&$('#ov').hidden);qb.innerHTML=`<button type='button' class='qm' data-a='${d?'dgo':'qgo'}'><span>${d?'📅':'🚚'} ${bnn.format(n)} আইটেম</span><span>${d?'বিল করুন':'চালান করুন'} ›</span></button>`}
@@ -1118,17 +1119,19 @@ function renderPos(){
   if(st.canWrite&&S.products.length&&!st.laborTried&&!S.products.some(p=>p.name==='লেবার')){st.laborTried=1;try{col.products.add({name:'লেবার',unit:'কেজি',price:0,perBag:0,emoji:'💪',ts:Date.now()}).catch(()=>{})}catch(e){}}
   const dk=document.querySelector('.dkbar');if(dk)dk.hidden=!st.canWrite;
   const sn=$('#sname');if(sn&&document.activeElement!==sn&&sn.value!==(st.cust||''))sn.value=st.cust||'';
+  const qe=$('#q');if(qe&&document.activeElement!==qe&&qe.value!==(st.q||''))qe.value=st.q||'';
   const bn=$('#rbbanner'),tg=st.rbTarget&&S.running.find(x=>x.id===st.rbTarget);
   if(bn){if(tg){bn.hidden=false;bn.innerHTML=`<span>${tg.jdir==='owe'?'🚚':'🧾'} <b>${esc(tg.customer)}</b>-এর ${tg.jdir==='owe'?'চালানে':'বিলে'} মাল যোগ হচ্ছে। মাল চেপে শেষে নিচের বাটন চাপুন।</span><button type='button' class='x' data-a='rbpickx'>✕ বাতিল</button>`}else bn.hidden=true}
   const b=bal(),T=todayOf(),t=st.q.trim().toLowerCase();
   $('#chips').innerHTML='';$('#chips').hidden=true;
   const rk=p=>{const k=KEYI.indexOf(p.name);return k<0?99:k};
-  const ps=S.products.filter(p=>(!t||p.name.toLowerCase().includes(t))).sort((a,c)=>rk(a)-rk(c));
+  const selIds=new Set(st.cart.map(x=>x.pid));
+  const ps=S.products.filter(p=>(!t||p.name.toLowerCase().includes(t))).sort((a,c)=>((selIds.has(c.id)?1:0)-(selIds.has(a.id)?1:0))||rk(a)-rk(c));
   $('#pgrid').innerHTML=ps.length?`<div class='grid'>${ps.map(p=>{
     const s=b[p.id]||0,cl=st.cart.filter(x=>x.pid===p.id),c=cl.length?{qty:cl.reduce((a,x)=>a+x.qty,0)}:null;
     return `<button type='button' class='pc${cl.length?' sel':''}' style='--h:${hueOf(p.name)}' data-a='add' data-id='${esc(p.id)}'>${pimg(p)}<b>${esc(p.name)}</b><span class='mu'>${money(p.price)} / ${esc(p.unit)}</span>${p.name==='লেবার'?'':stockHTML(p,s)}${KEYI.includes(p.name)?tdyHTML(p,T):''}${c&&c.qty>0?`<span class='bd'>${nf.format(c.qty)}</span>`:''}</button>`}).join('')}</div>`
     :`<div class='empty'>${S.products.length?'এই নামে কোনো মাল নেই।':'এখনো কোনো মাল যোগ হয়নি। নিচের মালামাল ট্যাবে গিয়ে প্রথম মাল যোগ করুন।'}</div>`;
-  const gr=$('#pgrid .grid');if(gr&&!t&&st.canWrite){const nk=ps.filter(p=>rk(p)<99).length,tmp=document.createElement('div');tmp.innerHTML=dkTile();gr.insertBefore(tmp.firstChild,gr.children[nk]||null)}
+  const gr=$('#pgrid .grid');if(gr&&!t&&st.canWrite){const nk=ps.filter(p=>selIds.has(p.id)||rk(p)<99).length,tmp=document.createElement('div');tmp.innerHTML=dkTile();gr.insertBefore(tmp.firstChild,gr.children[nk]||null)}
 }
 function renderItems(){
   const b=bal(),t=st.iq.trim().toLowerCase();
