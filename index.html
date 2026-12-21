@@ -919,19 +919,19 @@ function qTiles(sel,act,nw,term){
   const rk=p=>{const k=KEYI.indexOf(p.name);return k<0?99:k};
   const tm=(term||'').trim().toLowerCase();
   const cnt={};(sel||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1});
-  const ps=S.products.filter(p=>!tm||String(p.name).toLowerCase().includes(tm)).sort((a,b)=>((cnt[b.id]?1:0)-(cnt[a.id]?1:0))||rk(a)-rk(b));
-  const tl=ps.map(p=>`<button type='button' class='rtile${cnt[p.id]?' sel':''}' style='--h:${hueOf(p.name)}' data-a='${act}' data-pid='${esc(p.id)}'>${pimg(p,1)}<span>${esc(p.name)}</span></button>`);
-  if(nw)tl.splice(Math.max(1,ps.filter(p=>cnt[p.id]).length),0,`<button type='button' class='rtile' data-a='qnewp'><span class='im sm' style='--h:150'><i class='em'>＋</i></span><span>নতুন মাল</span></button>`);
+  const ps=S.products.filter(p=>!tm||String(p.name).toLowerCase().includes(tm)).sort((a,b)=>(nw?0:((cnt[b.id]?1:0)-(cnt[a.id]?1:0)))||rk(a)-rk(b));
+  const tl=ps.map(p=>`<button type='button' class='rtile${cnt[p.id]?' sel':''}' style='--h:${hueOf(p.name)}' data-a='${act}' data-pid='${esc(p.id)}'>${pimg(p,1)}<span>${esc(p.name)}</span>${nw&&cnt[p.id]?`<b class='qb'>${bnn.format(cnt[p.id])}</b>`:''}</button>`);
+  if(nw)tl.splice(1,0,`<button type='button' class='rtile' data-a='qnewp'><span class='im sm' style='--h:150'><i class='em'>＋</i></span><span>নতুন মাল</span></button>`);
   return `<div class='rtiles'>${tl.join('')}</div>`;
 }
 function qTile(pid){
   const p=prod(pid);if(!p)return;
-  if(!(st.qsel||(st.qsel=[])).includes(p.id))st.qsel.push(p.id);
+  (st.qsel||(st.qsel=[])).push(p.id);
   renderRb();
 }
 function renderRb(){
   const box=$('#rbpanel'),dbx=$('#dbpanel');if(!box)return;box.hidden=!st.canWrite;if(dbx)dbx.hidden=!st.canWrite;
-  [['cs1',st.cs1],['cs2',st.cs2],['cs3',st.cs3],['chname',st.chname]].forEach(([i,v])=>{const e=$('#'+i);if(e&&document.activeElement!==e&&e.value!==(v||''))e.value=v||''});
+  [['cs2',st.cs2],['cs3',st.cs3]].forEach(([i,v])=>{const e=$('#'+i);if(e&&document.activeElement!==e&&e.value!==(v||''))e.value=v||''});
   const tiles=(id,sel,act,nw,tm)=>{const el=$(id);if(!el)return;const h=qTiles(sel,act,nw,tm),k=String(h.length)+S.products.length+'|'+sel.join(',')+'|'+(tm||'');if(el.dataset.h!==k){el.innerHTML=h;el.dataset.h=k}};
   tiles('#qtiles',st.qsel||[],'qtile',true,st.cs1);tiles('#dtiles',st.dsel||[],'dtile',false,st.cs3);
   const qb=$('#qbar');if(qb){const d=st.tab==='dbill',sel=(d?st.dsel:st.qsel)||[],n=sel.filter(id=>prod(id)).length;qb.hidden=!(st.canWrite&&(st.tab==='chalan'||d)&&n&&$('#ov').hidden);qb.innerHTML=`<button type='button' class='qm' data-a='${d?'dgo':'qgo'}'><span>${d?'📅':'🚚'} ${bnn.format(n)} আইটেম</span><span>${d?'বিল করুন':'চালান করুন'} ›</span></button>`}
@@ -1833,7 +1833,7 @@ async function chalanSave(payAll){
   const doc={customer:name,phone:$('#chp').value.trim()||phoneOf(name),lines:nl,pays:amt>0?[{amount:amt,date:pd,ts}]:[],jer,jdir:'owe',jerDate:jer>0?($('#chjd').value||''):'',lab,fare,date,ts};
   try{
     let ref;if(st.chEditId){ref={id:st.chEditId};await col.running.doc(st.chEditId).set(doc);st.chEditId=null}else ref=await col.running.add(doc);
-    st.chSaved=ref.id;st.chLastId=ref.id;st.chKey=chKey();st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};render();renderRb();
+    st.chSaved=ref.id;st.chLastId=ref.id;st.chKey=chKey();st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};if(payAll){st.chDraft=null;st.chMem={};st.qsel=[];st.chLastId=null;st.chname='';{const e=$('#chname');if(e)e.value=''}}render();renderRb();
     return ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।');return null}
 }
@@ -2178,8 +2178,8 @@ async function pngPdf(blob,mm){
 function zeroQty(a){(a||[]).forEach(c=>{if(c)c.qty=0})}
 function clearPrinted(kind,msg){
   if(kind==='chalan'||kind==='chalanpv'){
-    st.chPV=false;st.chBack=null;closeSheet();zeroQty(st.chDraft&&st.chDraft.cart);if(st.chMem)Object.values(st.chMem).forEach(m=>{m.qty=0});
-    st.chLastId=null;st.chSaved=null;st.chEditId=null;st.chKey='';st.chname='';st.cs1='';if(st.chDraft&&st.chDraft.f){for(const i of ['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])delete st.chDraft.f[i]}
+    st.chPV=false;st.chBack=null;closeSheet();
+    st.qsel=[];st.chMem={};st.chDraft=null;st.chLastId=null;st.chSaved=null;st.chEditId=null;st.chname='';st.cs1='';
     if(st.rbCarts&&st.qBill)delete st.rbCarts[st.qBill];
     ['chname','cs1'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
     renderRb();fmsg('#qrmsg',msg||'✓ চালান সেভ হয়েছে','ok');
