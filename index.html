@@ -1127,7 +1127,7 @@ function renderPos(){
   const ps=S.products.filter(p=>(!t||p.name.toLowerCase().includes(t))).sort((a,c)=>((selIds.has(c.id)?1:0)-(selIds.has(a.id)?1:0))||rk(a)-rk(c));
   $('#pgrid').innerHTML=ps.length?`<div class='grid'>${ps.map(p=>{
     const s=b[p.id]||0,cl=st.cart.filter(x=>x.pid===p.id),c=cl.length?{qty:cl.reduce((a,x)=>a+x.qty,0)}:null;
-    return `<button type='button' class='pc${cl.length?' sel':''}' style='--h:${hueOf(p.name)}' data-a='add' data-id='${esc(p.id)}'>${pimg(p)}<b>${esc(p.name)}</b><span class='mu'>${money(p.price)} / ${esc(p.unit)}</span>${p.name==='লেবার'?'':stockHTML(p,s)}${KEYI.includes(p.name)?tdyHTML(p,T):''}${c&&c.qty>0?`<span class='bd'>${nf.format(c.qty)}</span>`:''}</button>`}).join('')}</div>`
+    return `<button type='button' class='pc${cl.length?' sel':''}' style='--h:${hueOf(p.name)}' data-a='add' data-id='${esc(p.id)}'>${pimg(p)}<b>${esc(p.name)}</b><span class='mu'>${money(p.price)} / ${esc(p.unit)}</span>${p.name==='লেবার'?'':stockHTML(p,s)}${KEYI.includes(p.name)?tdyHTML(p,T):''}${c&&c.qty>0&&!isAger(p.name)?`<span class='bd'>${nf.format(c.qty)}</span>`:''}</button>`}).join('')}</div>`
     :`<div class='empty'>${S.products.length?'এই নামে কোনো মাল নেই।':'এখনো কোনো মাল যোগ হয়নি। নিচের মালামাল ট্যাবে গিয়ে প্রথম মাল যোগ করুন।'}</div>`;
   const gr=$('#pgrid .grid');if(gr&&!t&&st.canWrite){const nk=ps.filter(p=>selIds.has(p.id)||rk(p)<99).length,tmp=document.createElement('div');tmp.innerHTML=dkTile();gr.insertBefore(tmp.firstChild,gr.children[nk]||null)}
 }
@@ -1363,7 +1363,7 @@ function rbSheet(r){
 }
 async function rbAdd(){
   const msg=t=>{$('#cmsg').textContent=t;$('#cmsg').className='msg err'};
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
   const name=st.cust.trim().replace(/\s+/g,' ');
   if(!lines.length){msg('তালিকায় কোনো মাল নেই।');return}
   if(!name){msg('রানিং বিলের জন্য গ্রাহকের নাম দিন।');return}
@@ -1379,7 +1379,7 @@ async function rbAdd(){
 async function rbAddTo(id){
   const r=S.running.find(x=>x.id===id),msg=(t,c)=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg '+(c||'err')}};
   if(!r){msg('বিলটি পাওয়া যায়নি।');return}
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return}
   const date=st.bdate||today(),ts=Date.now(),nl=lines.map(l=>({...l,date:l.date||date,ts}));
   try{
@@ -1732,7 +1732,7 @@ function dbillSum(){
 const DBF=['dbn','dbp','dbj','dbjd','dpa','dpd'];
 function dbillBuild(pr){
   const msg=t=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg err'}};
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||today()}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||today()}:null}).filter(Boolean);
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return null}
   const name=$('#dbn').value.trim().replace(/\s+/g,' ');
   if(!name&&!pr){msg('নাম লিখুন।');$('#dbn').focus();return null}
@@ -1790,7 +1790,7 @@ async function chalanBack(){
 }
 function chalanViewOld(){
   const msg=t=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg err'}};
-  const lines=st.cart.filter(c=>prod(c.pid)&&c.qty>0).map(c=>{const p=prod(c.pid);return {pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0}});
+  const lines=st.cart.filter(c=>prod(c.pid)&&c.qty>0&&(!isAger(prod(c.pid).name)||c.rate>0)).map(c=>{const p=prod(c.pid);return {pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0}});
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return}
   const name=($('#chn').value||'').trim().replace(/\s+/g,' ');
   const r={customer:name||'—',phone:($('#chp').value||'').trim()||(name?phoneOf(name):''),lines};
@@ -1799,14 +1799,14 @@ function chalanViewOld(){
   box.scrollIntoView({block:'start',behavior:'smooth'});
 }
 function chalanBillHTML(r){
-  const itemHtml=i=>`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`;
+  const itemHtml=i=>(i.unit===''||isAger(i.name))?`<div class='ri'><div class='rr'><span>${esc(i.name)}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`:`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`;
   const tot=r2(r.lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),lab=r.lab||0,fare=r.fare||0,j=r.jer||0,net=r2(tot-lab-fare-j),pa=r.pa||0,bal=r2(net-pa),ded=lab>0||fare>0||j>0;
   const rows=`<div class='rr'><span>মোট টাকা</span><b>${money(tot)}</b></div>`+(lab>0?`<div class='rr'><span>লেবার</span><span>− ${money(lab)}</span></div>`:'')+(fare>0?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare)}</span></div>`:'')+(j>0?`<div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>− ${money(j)}</span></div>`:'')+(ded?`<div class='rr'><span>মোট টাকা</span><b>${money(Math.abs(net))}</b></div>`:'')+(pa>0?`<div class='rr'><span>পরিশোধ</span><span>${money(pa)}</span></div>`:'')+(bal>0.004?`<div class='rr'><b>বাকি</b><b>${money(bal)}</b></div>`:(bal<-0.004?`<div class='rr'><b>অগ্রিম</b><b>${money(Math.abs(bal))}</b></div>`:(pa<=0&&net>0.004?`<div class='rr'><b>পরিশোধ</b><b>${money(net)}</b></div>`:'')));
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(r.date||today(),r.ts))}</b></div><div class='rl'></div>${arotHead('চালান')}<div class='rl'></div><div>নাম: <b>${esc(r.customer)}</b>${r.phone?'<br>ফোন: '+esc(r.phone):''}</div><div class='rl'></div>${r.lines.map(itemHtml).join('')}${itemTotalsHTML(r.lines,1)}<div class='rl'></div>${rows}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
 }
 function chalanDoc(){
   const msg=t=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg err'}};
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return false}
   const name=($('#chn').value||'').trim().replace(/\s+/g,' ');
   const gn=n=>Math.max(num(($(n)||{}).value)||0,0),r={customer:name||'—',phone:($('#chp').value||'').trim()||(name?phoneOf(name):''),lines,date:$('#chd').value||today(),lab:gn('#chl'),fare:gn('#chf'),jer:gn('#chj'),jerDate:gn('#chj')>0?($('#chjd').value||''):'',pa:gn('#chpa')};
@@ -1822,7 +1822,7 @@ async function chalanPrint(){
 async function chalanImg(){if(chalanDoc()&&await autoSavePrint())dlImage()}
 async function chalanSave(payAll){
   const msg=t=>{const e=$('#cmsg');if(e){e.textContent=t;e.className='msg err'}};
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
   if(!lines.length){msg('মালের পরিমাণ লিখুন।');return}
   const name=$('#chn').value.trim().replace(/\s+/g,' ');
   if(!name){msg('নাম লিখুন।');$('#chn').focus();return}
@@ -1909,9 +1909,10 @@ function renderCartBar(){
 
 /* ---------- cart & checkout ---------- */
 const stockQty=l=>{const p=prod(l.pid);if(!p||!l.unit||l.unit===p.unit)return l.qty;const pb=p.perBag||0;if(l.unit==='বস্তা'&&p.unit==='কেজি'&&pb>0)return r4(l.qty*pb);if(l.unit==='কেজি'&&p.unit==='বস্তা'&&pb>0)return r4(l.qty/pb);return l.qty};
+const isAger=n=>String(n||'').trim()==='আগের পাওনা'; /* শুধু আগের পাওনা: সরাসরি টাকার অংক, ওজন×দাম নয় */
 const parseQR=(v,oldRate,oldQty)=>{const t=String(v==null?'':v).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\u066c]/g,'').trim();if(!t)return{q:0,r:oldRate||0};const p=t.split(/[×xX*✕]/);if(p.length>1){const q=num(p[0]),r=num(p[1]);return{q:q>0?q:(p[0].trim()===''?oldQty||0:0),r:r>=0&&p[1].trim()!==''?r:(oldRate||0)}}const q=num(p[0]);return{q:q>0?q:0,r:oldRate||0}};
 function cartRows(){
-  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';if(!c.u&&/আলু/.test(p.name)){if(p.unit==='কেজি'&&p.perBag>0){if(c.qty>0)c.qty=r4(c.qty/p.perBag);if(c.rate>0)c.rate=r2(c.rate*p.perBag)}c.u='বস্তা'}return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> <select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='qr' data-n='${i}' value='${c.qty?(c.qty+'×'+(c.rate||'')):''}' placeholder='ওজন×দাম (যেমন 16×45)' aria-label='ওজন গুণ দাম'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
+  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';if(isAger(p.name)){c.u='';if(c.qty>0&&c.qty!==1&&c.rate>0){c.rate=r2(c.qty*c.rate)}c.qty=c.rate>0?1:0;return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='amt' data-n='${i}' value='${c.rate>0?c.rate:''}' placeholder='টাকার অংক (যেমন 1200)' aria-label='টাকার অংক'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}if(!c.u&&/আলু/.test(p.name)){if(p.unit==='কেজি'&&p.perBag>0){if(c.qty>0)c.qty=r4(c.qty/p.perBag);if(c.rate>0)c.rate=r2(c.rate*p.perBag)}c.u='বস্তা'}return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> <select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='qr' data-n='${i}' value='${c.qty?(c.qty+'×'+(c.rate||'')):''}' placeholder='ওজন×দাম (যেমন 16×45)' aria-label='ওজন গুণ দাম'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
 function cartSheet(){
   const rows=cartRows();
   const tg=st.rbTarget&&S.running.find(x=>x.id===st.rbTarget),tgBtn=tg?`<button type='button' class='btn full' data-a='rbaddto' data-id='${esc(tg.id)}' style='margin:0 0 6px;min-height:56px;background:linear-gradient(135deg,#f0922b,#d1431f);color:#fff'>✅ ${esc(tg.customer)}-এর ${tg.jdir==='owe'?'চালানে':'বিলে'} যোগ করুন</button><div class='mu' style='margin-bottom:8px'>মালের পরিমাণ ও দর লিখে উপরের বাটন চাপুন। নিচের নাম, জমা ইত্যাদি ঘর লাগবে না।</div>`:'';
@@ -1945,7 +1946,7 @@ function updSum(){
 }
 function buildRec(noName){
   const msg=t=>{$('#cmsg').textContent=t;$('#cmsg').className='msg err'};
-  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0?{pid:p.id,name:p.name,unit:c.u||p.unit,qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
+  const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
   if(!lines.length){msg('তালিকায় কোনো মাল নেই।');return null}
   {const bd=st.bdate||today(),diff=lines.some(l=>l.date&&l.date!==bd);lines.forEach(l=>{if(diff)l.date=l.date||bd;else delete l.date})}
   const total=r2(lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),jer=Math.max(num(st.jer)||0,0),jdir=st.jdir==='owe'?'owe':'get',paid=Math.max(num(st.paid)||0,0),gave=Math.max(num(st.gave)||0,0),due=r2((jdir==='owe'?-jer:jer)+total-paid+gave);
@@ -2084,7 +2085,7 @@ function rbStmtHTML(r){
   const goods=r.lines.filter(l=>!l.charge),lab=r.lines.filter(l=>l.labor>0),pays=r.pays||[];
   const g=r2(goods.reduce((a,l)=>a+r2(l.qty*l.rate),0)),L=r2(lab.reduce((a,l)=>a+l.labor,0)),pd=rbPaid(r);
   const lab2=owe?(r.lab||0):0,fare2=owe?(r.fare||0):0,total=owe?r2(g-L-lab2-fare2-j):r2(j+g+sg*L),bal=r2(total-pd);
-  const rowsG=grpDate(goods,l=>`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${money(r2(l.qty*l.rate))}</span></div><div>${esc(qtyTxt(l.unit,l.qty,pbOf(l)))} × ${nf.format(l.rate)}</div></div>`);
+  const rowsG=grpDate(goods,l=>(l.unit===''||isAger(l.name))?`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${money(r2(l.qty*l.rate))}</span></div></div>`:`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${money(r2(l.qty*l.rate))}</span></div><div>${esc(qtyTxt(l.unit,l.qty,pbOf(l)))} × ${nf.format(l.rate)}</div></div>`);
   const rowsL=grpDate(lab,l=>`<div class='rr'><span>লেবার/ভাড়া${l.charge?'':' ('+esc(l.name)+')'}</span><span>${owe?'− ':'+ '}${money(l.labor)}</span></div>`);
   const rowsP=grpDate(pays,x=>`<div class='rr'><span>${owe?'পরিশোধ':'জমা'}</span><span>− ${money(x.amount)}</span></div>`);
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(today()))}</b></div><div class='rl'></div>${arotHead('হিসাব বিবরণী')}<div class='rl'></div><div>নাম: <b>${esc(r.customer)}</b>${r.phone?'<br>ফোন: '+esc(r.phone):''}</div><div class='rl'></div>${rowsG||'<div>কোনো মাল নেই</div>'}${itemTotalsHTML(goods)}<div class='rr'><b>মোট টাকা</b><b>${money(g)}</b></div>${rowsL?`<div class='rl'></div>${rowsL}`:''}${lab2||fare2?`<div class='rl'></div>${lab2?`<div class='rr'><span>লেবার</span><span>− ${money(lab2)}</span></div>`:''}${fare2?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare2)}</span></div>`:''}`:''}${j>0?`<div class='rl'></div><div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>${owe?'− ':''}${money(j)}</span></div>`:''}<div class='rl'></div><div class='rr'><b>মোট</b><b>${money(total)}</b></div>${rowsP?`<div class='rl'></div>${rowsP}`:''}${Math.abs(bal)>0.004?`<div class='rl'></div><div class='rr'><b>${bal>0?'বাকি':'অতিরিক্ত জমা'}</b><b>${money(Math.abs(bal))}</b></div>`:`<div class='rl'></div><div class='rr'><b>পরিশোধ</b><b>${money(Math.abs(total))}</b></div>`}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
@@ -2173,7 +2174,7 @@ async function pngPdf(blob,mm){
 }
 
 /* ২১-১২-২০২৬: বিল প্রিন্ট/সেভ হয়ে গেলে নাম মুছে যাবে, সিলেক্ট করা মাল পেজেই সিলেক্ট থাকবে (টাচ করলে তালিকায় আগের পরিমাণ×দাম আসবে) */
-function zeroQty(a){(a||[]).forEach(c=>{if(c)c.qty=0})}
+function zeroQty(a){(a||[]).forEach(c=>{if(c){c.qty=0;const p=prod(c.pid);if(p&&isAger(p.name))c.rate=0}})}
 function clearPrinted(kind,msg){
   if(kind==='chalan'||kind==='chalanpv'){
     st.chPV=false;st.chBack=null;closeSheet();
@@ -2566,7 +2567,7 @@ document.addEventListener('input',ev=>{
   else if(t.id==='cq'){st.cq=t.value;renderBaki()}
   else if(t.dataset.ld!==undefined){const c=st.cart[+t.dataset.n];if(c)c.date=t.value}
   else if(t.dataset.lu!==undefined){const c=st.cart[+t.dataset.n];if(c){const p=prod(c.pid),ou=c.u||(p?p.unit:''),nu=t.value,pb=p?p.perBag||0:0;if(pb>0&&ou!==nu&&((ou==='বস্তা'&&nu==='কেজি')||(ou==='কেজি'&&nu==='বস্তা'))){const f=ou==='বস্তা'?pb:1/pb;if(c.qty>0)c.qty=r4(c.qty*f);if(c.rate>0)c.rate=r2(c.rate/f)}c.u=nu;const lt=$('#lt'+(+t.dataset.n));if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}}
-  else if(t.dataset.i){const i=+t.dataset.n,c=st.cart[i];if(!c)return;const x=num(t.value);if(t.dataset.i==='qr'){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r}else if(t.dataset.i==='qty')c.qty=x>0?x:0;else if(t.dataset.i==='bags'||t.dataset.i==='kgs'){const ci=t.closest('.ci'),bb=num(ci.querySelector('[data-i=bags]').value)||0,kk=num(ci.querySelector('[data-i=kgs]').value)||0,pp=prod(c.pid);c.qty=pp?toUnit(pp,bb,kk):0}else c.rate=x>=0?x:0;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}
+  else if(t.dataset.i){const i=+t.dataset.n,c=st.cart[i];if(!c)return;const x=num(t.value);if(t.dataset.i==='amt'){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0}else if(t.dataset.i==='qr'){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r}else if(t.dataset.i==='qty')c.qty=x>0?x:0;else if(t.dataset.i==='bags'||t.dataset.i==='kgs'){const ci=t.closest('.ci'),bb=num(ci.querySelector('[data-i=bags]').value)||0,kk=num(ci.querySelector('[data-i=kgs]').value)||0,pp=prod(c.pid);c.qty=pp?toUnit(pp,bb,kk):0}else c.rate=x>=0?x:0;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}
   else if(t.id==='bdate')st.bdate=t.value;
   else if(t.id==='paid'){st.paid=t.value;updSum()}
   else if(t.id==='paidd'){st.paidd=t.value}
@@ -2580,6 +2581,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',async ev=>{
   const t=ev.target;
+  if(t.dataset.i==='amt'){const i=+t.dataset.n,c=st.cart[i];if(c){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}return}
   if(t.dataset.i==='qr'){const i=+t.dataset.n,c=st.cart[i];if(c){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r;if(c.qty>0)t.value=c.qty+'×'+c.rate;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum();if(!(c.qty>0)&&!st.chal&&!st.dbl&&!$('#rbcart')){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet();renderPos();renderCartBar()}}return}
   if(t.dataset.i&&(st.chal||st.dbl||$('#rbcart'))){return}
   if(t.dataset.i){const i=+t.dataset.n,x=num(t.value);if(t.dataset.i==='qty'){if(!(x>0)){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet()}else st.cart[i].qty=x}else if(t.dataset.i==='rate')st.cart[i].rate=x>=0?x:0;renderPos();renderCartBar();updSum()}
@@ -2790,6 +2792,7 @@ document.getElementById('bkopen').onclick=function(){
  document.addEventListener('focusin',function(e){if(e.target.classList&&e.target.classList.contains('qr'))show(e.target)});
  document.addEventListener('focusout',function(e){if(e.target.classList&&e.target.classList.contains('qr'))setTimeout(function(){if(!kb.contains(document.activeElement)&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('qr')))hide()},80)});
  function ins(txt){if(!cur)return;var v=cur.value,s=cur.selectionStart==null?v.length:cur.selectionStart,en=cur.selectionEnd==null?s:cur.selectionEnd;
+   if(txt==='×'&&cur.dataset.i==='amt')return;
    if(txt==='×'&&/[×xX*]/.test(v)){var p=v.search(/[×xX*]/)+1;try{cur.setSelectionRange(p,p)}catch(e){}return}
    cur.value=v.slice(0,s)+txt+v.slice(en);var pos=s+txt.length;try{cur.setSelectionRange(pos,pos)}catch(e){}
    cur.dispatchEvent(new Event('input',{bubbles:true}))}
