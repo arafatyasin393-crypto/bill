@@ -949,7 +949,7 @@ function dkDay(name,d){
     if(r.jdir==='owe'&&(r.date||'')===d){if(r.lab>0){total=r2(total-r.lab);rows.push({name:'লেবার',q:'',rate:0,amt:-r.lab,mid:'',ix:0})}if(r.fare>0){total=r2(total-r.fare);rows.push({name:'ভাড়া',q:'',rate:0,amt:-r.fare,mid:'',ix:0})}}}
   return {rows,total};
 }
-/* দৈনিক খাতা: ২০২৬-১২-১৮-এর আগের জের সরানো আছে (ডেটা মোছা হয়নি; আবার আনতে DK_JER_CUT='' করে দিলেই আগের জের ফিরবে) */
+/* দৈনিক খাতা: ১৮-১২-২৬-এর আগের জের সরানোই থাকবে (২৩-১২-২০২৬ ইয়াছিন বলেছেন আগের জের ফেরানো বাদ); কার্ড ৫ দিন অন্তর অটো পরের তারিখে যাবে (১৪→১৯→২৪) */
 const DK_JER_CUT='2026-12-18';
 function dkPage(n,d){
   let jer=0,jd='',pay=0,oth=0,next='';
@@ -999,7 +999,7 @@ function dkNext(n,d,P,isAct){
      কার্ড আসে না — তখন এই লেখা আর কালো দাগ আসবে না (২২-১২-২৬ রফিকুলের কার্ডে ভুল দেখিয়েছিল) */
   if(P.next&&P.next<=nx)return dkHid(P.next).has(n)?'':P.next;
   const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);
-  const willShow=!dkHid(nx).has(n)&&(dkMj(n,nx).from===nx||(isDaily(n)&&(dkAuto(n,nx)||(c&&(c.dkon||[]).includes(nx)))));
+  const willShow=!dkHid(nx).has(n)&&(dkMj(n,nx).from===nx||dkAuto(n,nx)||(c&&(c.dkon||[]).includes(nx)));
   return willShow?nx:'';
 }
 /* হাতে বসানো বাকি: ২০-১২-২০২৬ ইয়াছিন বলায় সরানো হয়েছে (সেভ করা অঙ্ক আছে); আবার চাইলে DK_BAKI_MANUAL=true করলেই লাইন ফিরবে */
@@ -1025,7 +1025,7 @@ function renderDk(){
   const hid=dkHid(d);
   const act=Object.keys(first).filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)).sort((a,b)=>first[a]-first[b]);
   const allN=new Set();for(const e of S.entries)if(e.g!=='k'&&e.customer)allN.add(e.customer);for(const m of S.memos)if(m.customer)allN.add(m.customer);for(const r of S.running)if(r.customer&&r.dk)allN.add(r.customer);
-  const auto=[...allN].filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)&&!act.includes(n)&&isDaily(n)&&dkAuto(n,d)).sort((a,b)=>a.localeCompare(b,'bn'));
+  const auto=[...allN].filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)&&!act.includes(n)&&dkAuto(n,d)).sort((a,b)=>a.localeCompare(b,'bn'));
   const rest=S.contacts.filter(c=>c.type==='customer'&&c.daily&&(c.dkon||[]).includes(d)&&!act.includes(c.name)&&!auto.includes(c.name)&&!hid.has(c.name)).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'bn'));
   let due=0;
   const blk=n=>{
@@ -1053,7 +1053,7 @@ function renderDk(){
   dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb);dkMeta[n]={red:(P.pay>0&&grand<=0)?1:0,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
   const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
-  const dl=(()=>{try{return new Date(d+'T00:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long'})+', '+new Date(d+'T00:00:00').toLocaleDateString(LOC,{year:'numeric'})}catch(e){return d}})();
+  const dl=(()=>{try{const x=new Date(d+'T00:00:00');return x.toLocaleDateString(LOC,{day:'numeric',month:'long'})+' '+x.toLocaleDateString(LOC,{year:'numeric'})+' · '+x.toLocaleDateString(LOC,{weekday:'long'})}catch(e){return d}})();
   el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd'>${esc(dl)}</span><input type='date' id='dkdate2' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' data-a='dkd2' data-v='1' aria-label='পরের দিন'>›</button></div>
   <div class='dksr noprint'><input type='search' id='dkq' value='${esc(st.dkq||'')}' placeholder='🔍 নাম দিয়ে খুঁজুন' autocomplete='off' aria-label='নাম খুঁজুন'></div>
   <div class='pktot'>আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b></div>
