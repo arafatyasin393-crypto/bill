@@ -1049,7 +1049,7 @@ function renderDk(){
     ${P.mj?`<div class='pki pkg2' ${P.mjd?`data-a='dkgo' data-d='${esc(P.mjd)}' data-name='${esc(n)}' role='button'`:''}><div>জের${P.mjd?' ›':''}<div class='pks'>${P.mjd?esc(fdate(P.mjd)):''}</div></div><div>${nf.format(P.mj)}</div></div>`:''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(d))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
     ${((grand>0&&(P.pay>0||P.jer||P.mj||mb>0))||((mb>0||P.mj>0)&&P.pay>0&&grand===0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
-    ${nx?`<div class='pkx red'>${esc(fdate(nx))} তারিখে গেলো</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
+    ${nx?`<div class='pkx red' data-a='dkgo' data-d='${esc(nx)}' data-name='${esc(n)}' role='button' style='cursor:pointer'>${esc(fdate(nx))} তারিখে গেলো ›</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const mjN=S.contacts.filter(c=>c.type==='customer'&&!hid.has(c.name)&&dkMj(c.name,d).from===d).map(c=>c.name);
   const dkAll=[...act,...rest,...auto,...mjN.filter(n=>!act.includes(n)&&!rest.includes(n)&&!auto.includes(n))];if(st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);const dkMeta={};
