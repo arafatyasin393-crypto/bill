@@ -963,10 +963,10 @@ function dkPage(n,d){
     for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
     if((m.paid||0)>0){if(m.date===d)pay=r2(pay+m.paid);else if((m.date||'')&&m.date<d&&(!cut||m.date>=cut))jer=r2(jer-m.paid)}}
   for(const r of S.running){if(r.customer!==n||!r.dk)continue;const rd=r.date||'';
-    for(const i of (r.lines||[])){const id=i.date||rd;if(id&&id<d){jer=r2(jer+r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0)));if(id>jd)jd=id}else if(id>d&&(!next||id<next))next=id}
-    if(r.jdir==='owe'){if(rd<d){jer=r2(jer-(r.lab||0)-(r.fare||0)-(r.jer||0));if(rd>jd)jd=rd}else if(rd===d)oth=r2(oth-(r.jer||0))}
-    else if(r.jer>0){jer=r2(jer+r.jer);const jdt=r.jerDate||rd;if(jdt&&jdt>jd)jd=jdt}
-    for(const x of (r.pays||[])){if(x.date===d)pay=r2(pay+x.amount);else if((x.date||'')&&x.date<d)jer=r2(jer-x.amount)}}
+    for(const i of (r.lines||[])){const id=i.date||rd;if(id&&id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0)));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
+    if(r.jdir==='owe'){if(rd<d){if(!cut||rd>=cut){jer=r2(jer-(r.lab||0)-(r.fare||0)-(r.jer||0));if(rd>jd)jd=rd}}else if(rd===d)oth=r2(oth-(r.jer||0))}
+    else if(r.jer>0){const jdt=r.jerDate||rd;if(!cut||jdt>=cut){jer=r2(jer+r.jer);if(jdt&&jdt>jd)jd=jdt}}
+    for(const x of (r.pays||[])){if(x.date===d)pay=r2(pay+x.amount);else if((x.date||'')&&x.date<d&&(!cut||x.date>=cut))jer=r2(jer-x.amount)}}
   const tot=dkDay(n,d).total,MJ=dkMj(n,d),sale=r2(jer+MJ.mj+tot+oth);
   return {jer,jd,pay,oth,next,sale,mj:MJ.mj,mjd:MJ.mjd,mjfrom:MJ.from,net:r2(tot+oth-pay),end:r2(sale-pay)};
 }
@@ -994,7 +994,13 @@ function dkNext(n,d,P,isAct){
   const jd=[P.jd,P.mjd].filter(Boolean).sort().pop();
   if(isAct||!jd)nx=dkAdd(d,5);
   else{const df=Math.round((new Date(d+'T00:00:00')-new Date(jd+'T00:00:00'))/864e5);nx=dkAdd(jd,(Math.floor(df/5)+1)*5)}
-  return (P.next&&P.next<nx)?P.next:nx;
+  /* 'তারিখে গেলো' লেখা শুধু তখনই আসবে, যখন ওই তারিখে কার্ড সত্যিই দেখা যাবে:
+     ১৮-১২-২৬-এর আগের জের সরানো থাকলে, নাম সরানো থাকলে বা দৈনিক গ্রাহক না হলে
+     কার্ড আসে না — তখন এই লেখা আর কালো দাগ আসবে না (২২-১২-২৬ রফিকুলের কার্ডে ভুল দেখিয়েছিল) */
+  if(P.next&&P.next<=nx)return dkHid(P.next).has(n)?'':P.next;
+  const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);
+  const willShow=!dkHid(nx).has(n)&&(dkMj(n,nx).from===nx||(isDaily(n)&&(dkAuto(n,nx)||(c&&(c.dkon||[]).includes(nx)))));
+  return willShow?nx:'';
 }
 /* হাতে বসানো বাকি: ২০-১২-২০২৬ ইয়াছিন বলায় সরানো হয়েছে (সেভ করা অঙ্ক আছে); আবার চাইলে DK_BAKI_MANUAL=true করলেই লাইন ফিরবে */
 const DK_BAKI_MANUAL=false;
@@ -1018,7 +1024,7 @@ function renderDk(){
   for(const r of S.running)if(r.customer&&r.dk&&(r.date===d||(r.lines||[]).some(i=>i.date===d)))first[r.customer]=Math.min(first[r.customer]||1e15,r.ts||1e14);
   const hid=dkHid(d);
   const act=Object.keys(first).filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)).sort((a,b)=>first[a]-first[b]);
-  const allN=new Set();for(const e of S.entries)if(e.g!=='k'&&e.customer)allN.add(e.customer);for(const m of S.memos)if(m.customer)allN.add(m.customer);
+  const allN=new Set();for(const e of S.entries)if(e.g!=='k'&&e.customer)allN.add(e.customer);for(const m of S.memos)if(m.customer)allN.add(m.customer);for(const r of S.running)if(r.customer&&r.dk)allN.add(r.customer);
   const auto=[...allN].filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)&&!act.includes(n)&&isDaily(n)&&dkAuto(n,d)).sort((a,b)=>a.localeCompare(b,'bn'));
   const rest=S.contacts.filter(c=>c.type==='customer'&&c.daily&&(c.dkon||[]).includes(d)&&!act.includes(c.name)&&!auto.includes(c.name)&&!hid.has(c.name)).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'bn'));
   let due=0;
