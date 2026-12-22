@@ -815,7 +815,7 @@ const head=t=>`<div class='sh-h'><b>${t}</b><button type='button' class='x' data
 
 /* ---------- render ---------- */
 const calIcon=()=>{const d=new Date(),mo=d.toLocaleDateString(LOC,{month:'short'}),dy=bnn.format(d.getDate());return `<i class='cal'><u>${esc(mo)}</u><b>${esc(dy)}</b></i>`};
-function setTab(t){if(t==='dk'&&st.tab!=='dk'){if(st._dkKeep){st._dkKeep=0;st.dkd=st.dkd||today()}else st.dkd=today()}if(t==='day'&&st.tab!=='day'&&st.pm!=='range'){st.dd=today();st.ddDay=today()}st.tab=t;st.arm=null;render()}
+function setTab(t){if(t==='dk'&&st.tab!=='dk')st.dkd=today();if(t==='day'&&st.tab!=='day'&&st.pm!=='range'){st.dd=today();st.ddDay=today()}st.tab=t;st.arm=null;render()}
 /* ---------- ১ সপ্তাহ আপডেট না থাকলে সতর্কতা ---------- */
 async function ackAlert(key){const a={...(st.acks||{})},now=Date.now();a[key]=now;for(const k of Object.keys(a))if(now-a[k]>40*864e5)delete a[k];st.acks=a;try{await alertRef.set({acks:a})}catch(e){}render()}
 const staleMark=key=>(st.staleKeys&&st.staleKeys.has(key))?`<span class='stale' data-ack='${esc(key)}'>🔔 ৭ দিন আপডেট নেই</span>`:'';
@@ -944,8 +944,8 @@ const isDaily=n=>!!n&&S.contacts.some(c=>c.type==='customer'&&c.daily&&c.name===
 function dkTile(){const d=today(),list=S.contacts.filter(c=>c.type==='customer'&&c.daily),tk=r2(list.reduce((a,c)=>a+S.memos.filter(m=>m.date===d&&m.customer===c.name).reduce((s,m)=>s+(m.total||0),0),0));return `<button type='button' class='pc' style='--h:150' data-a='dkopen'><span class='im' style='--h:150'><i class='em'>📒</i></span><b>দৈনিক খাতা</b><span class='mu'>${nf.format(list.length)} জন</span><span class='tdy'>আজ ${money(tk)}</span>${st.staleKeys&&[...st.staleKeys].some(k=>k.startsWith('dk:'))?"<span class='stale'>🔔 ৭ দিন আপডেট নেই</span>":''}</button>`}
 function dkDay(name,d){
   const rows=[];let total=0;
-  for(const m of S.memos){if(m.customer!==name||m.nodk)continue;const its=m.items||[];for(let k=0;k<its.length;k++){const i=its[k];if((i.date||m.date)!==d)continue;const amt=r2(i.qty*i.rate);total=r2(total+amt);rows.push({name:i.name,q:(i.unit&&String(i.name||'').trim()!=='আগের পাওনা')?qtyTxt(i.unit,i.qty,pbOf(i)):'' /* আগের পাওনা: দৈনিক খাতায় শুধু টাকার অংক, কেজি× নয় */,rate:i.rate,amt,mid:m.id,ix:k})}}
-  for(const r of S.running){if(r.customer!==name||!r.dk)continue;for(const i of (r.lines||[])){if((i.date||r.date)!==d)continue;const amt=r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0));total=r2(total+amt);rows.push({name:i.name,q:(i.unit&&String(i.name||'').trim()!=='আগের পাওনা')?qtyTxt(i.unit,i.qty,pbOf(i)):'' /* আগের পাওনা: দৈনিক খাতায় শুধু টাকার অংক, কেজি× নয় */,rate:i.rate,amt,mid:'',ix:0})}
+  for(const m of S.memos){if(m.customer!==name||m.nodk)continue;const its=m.items||[];for(let k=0;k<its.length;k++){const i=its[k];if((i.date||m.date)!==d)continue;const amt=r2(i.qty*i.rate);total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:m.id,ix:k})}}
+  for(const r of S.running){if(r.customer!==name||!r.dk)continue;for(const i of (r.lines||[])){if((i.date||r.date)!==d)continue;const amt=r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0));total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:'',ix:0})}
     if(r.jdir==='owe'&&(r.date||'')===d){if(r.lab>0){total=r2(total-r.lab);rows.push({name:'লেবার',q:'',rate:0,amt:-r.lab,mid:'',ix:0})}if(r.fare>0){total=r2(total-r.fare);rows.push({name:'ভাড়া',q:'',rate:0,amt:-r.fare,mid:'',ix:0})}}}
   return {rows,total};
 }
@@ -1374,7 +1374,7 @@ function rbSheet(r){
 async function rbAdd(){
   const msg=t=>{$('#cmsg').textContent=t;$('#cmsg').className='msg err'};
   const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0}:null}).filter(Boolean);
-  const name=canonName(st.cust);
+  const name=st.cust.trim().replace(/\s+/g,' ');
   if(!lines.length){msg('তালিকায় কোনো মাল নেই।');return}
   if(!name){msg('রানিং বিলের জন্য গ্রাহকের নাম দিন।');return}
   const date=st.bdate||today(),ts=Date.now(),nl=lines.map(l=>({...l,date,ts})),phone=st.cph.trim()||phoneOf(name),jer=Math.max(num(st.jer)||0,0);
@@ -1769,7 +1769,7 @@ async function dbillSaveCore(){
   const r=st.dPre;if(!r||!r.name)return null;
   const {doc,nl,name}=r;
   const ref=await col.running.add(doc);
-  if(doc.dk){await dkUnhide(name,doc.date);st.dkq='';st._dkKeep=1}st.dkd=doc.date;
+  if(doc.dk)await dkUnhide(name,doc.date);st.dkd=doc.date;
   await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
   st.dPre=null;st.dSaved=1;st.dDraft={cart:st.cart.map(c=>({...c})),f:{}};
   return {ref,doc};
@@ -1842,7 +1842,7 @@ async function chalanSave(payAll){
   const doc={customer:name,phone:$('#chp').value.trim()||phoneOf(name),lines:nl,pays:amt>0?[{amount:amt,date:pd,ts}]:[],jer,jdir:'owe',jerDate:jer>0?($('#chjd').value||''):'',lab,fare,date,ts};if(nl.some(l=>isAger(l.name)))doc.dk=1; /* আগের পাওনা: দৈনিক খাতায় যাবে, বাকি খাতায় নয় */
   try{
     let ref;if(st.chEditId){ref={id:st.chEditId};await col.running.doc(st.chEditId).set(doc);st.chEditId=null}else ref=await col.running.add(doc);
-    if(doc.dk){await dkUnhide(name,date);st.dkq='';st._dkKeep=1}st.dkd=date;
+    if(doc.dk)await dkUnhide(name,date);st.dkd=date;
     st.chSaved=ref.id;st.chLastId=ref.id;st.chKey=chKey();st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};if(payAll){st.chDraft=null;st.chMem={};st.qsel=[];st.chLastId=null;st.chname='';{const e=$('#chname');if(e)e.value=''}}render();renderRb();
     return ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।');return null}
@@ -1957,18 +1957,13 @@ function updSum(){
   const el=$('#sum');if(el)el.innerHTML=`<div class='mu'>টাকা ${money(t)}${j>0?', জের '+(st.jdir==='owe'?'(আমরা দেব) ':'')+money(j):''}</div><div class='mu'>মোট টাকা</div><div class='big'>${money(Math.abs(S1))}${S1<0?' (আমরা দেব)':''}</div><div>জমা ${money(p)}${gv>0?', আমরা দিলাম '+money(gv):''}</div><div><b>${lab}: ${money(Math.abs(B))}</b></div>`;
   renderCartBar();const sb=$('#sbtot');if(sb)sb.innerHTML=money(cartTotal())+' &nbsp;'+(st.chal?'চালান করুন':'বিল করুন')+' ›';
 }
-/* রিদ্মিকে শব্দ শেষ হওয়ার আগেই বাটনে চাপ পড়লে input ঘটনা আসে না — ঘরে যা লেখা আছে সরাসরি পড়ে নাও */
-function syncCartFields(){const g=(id,k)=>{const e=$('#'+id);if(e)st[k]=e.value};g('cust','cust');g('cph','cph');g('paid','paid');g('paidd','paidd');g('jer','jer');g('jerd','jerd');g('bdate','bdate')}
-/* হাতে লেখা নাম আগের কার্ডের নামের সঙ্গে হুবহু না মিললে (অদৃশ্য চিহ্ন/ফাঁক) নতুন কার্ড হয়ে লুকিয়ে যায় — চেনা নামে মিলিয়ে নাও */
-function canonName(n){const norm=x=>String(x||'').normalize('NFC').replace(/[\u200b-\u200d\ufeff]/g,'').trim().replace(/\s+/g,' ');const t=norm(n);if(!t)return n;const known=[...S.contacts.filter(c=>c.type==='customer').map(c=>c.name),...S.memos.map(m=>m.customer),...S.entries.map(e=>e.customer)];const hit=known.find(k=>norm(k)===t);return hit||t}
 function buildRec(noName){
-  syncCartFields();
   const msg=t=>{$('#cmsg').textContent=t;$('#cmsg').className='msg err'};
   const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
   if(!lines.length){msg('তালিকায় কোনো মাল নেই।');return null}
   {const bd=st.bdate||today(),diff=lines.some(l=>l.date&&l.date!==bd);lines.forEach(l=>{if(diff)l.date=l.date||bd;else delete l.date})}
   const total=r2(lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),jer=Math.max(num(st.jer)||0,0),jdir=st.jdir==='owe'?'owe':'get',paid=Math.max(num(st.paid)||0,0),gave=Math.max(num(st.gave)||0,0),due=r2((jdir==='owe'?-jer:jer)+total-paid+gave);
-  const name=canonName(st.cust);
+  const name=st.cust.trim().replace(/\s+/g,' ');
   if(!name&&lines.some(l=>isAger(l.name))){msg('আগের পাওনা কার, নাম দিন — নাম ছাড়া দৈনিক খাতায় যাবে না।');return null} if(due!==0&&!name&&!noName){msg('বাকি বা পাওনা থাকলে নাম দিতে হবে।');return null}
   const no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
   const rec={no,customer:name||'নগদ গ্রাহক',phone:st.cph.trim(),items:lines,total,jer,jdir,jerDate:jer>0?(st.jerd||''):'',paid,paidDate:paid>0?(st.paidd||''):'',gave,due,nodk:name&&lines.some(l=>isAger(l.name))?false:due<=0,date:st.bdate||today(),ts:Date.now()}; /* আগের পাওনা থাকলে দৈনিক খাতায় যাবে, পরিশোধ হলেও */
@@ -2030,7 +2025,7 @@ async function saveMemo0(o){
     const ref=await col.memos.add({...rec});rec.id=ref.id;
     await Promise.all(rec.items.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
     if(led)await memoLedger(rec,ref.id);
-    if((rec.items||[]).some(i=>isAger(i.name))){await dkUnhide(rec.customer,rec.date);st.dkq='';st._dkKeep=1}st.dkd=rec.date; /* দৈনিক খাতা বিলের তারিখেই খুলবে */
+    if((rec.items||[]).some(i=>isAger(i.name)))await dkUnhide(rec.customer,rec.date);st.dkd=rec.date; /* দৈনিক খাতা বিলের তারিখেই খুলবে */
     st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';{const qe=$('#q');if(qe)qe.value=''}st._freshMemo=ref.id;
     st.draft=null;
     if(o.khata){zeroQty(st.cart);closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
