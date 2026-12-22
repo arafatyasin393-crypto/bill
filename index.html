@@ -984,9 +984,10 @@ function dkAuto(n,d){const P=dkPage(n,d);if(!(P.jer>0)||!P.jd)return false;const
 /* মুছে দেওয়া ক্রেতা: আবার না লেখা পর্যন্ত দৈনিক খাতায় আসবে না (dkoff চিহ্ন; হিসাব মোছা হয় না) */
 function dkOffMap(){const m={};for(const c of S.contacts)if(c.dkoff&&c.dkoff.date)m[c.name]=c.dkoff;try{const o=JSON.parse(localStorage.getItem('dkoff')||'{}');for(const n in o)if(o[n]&&o[n].date&&(!m[n]||(o[n].ts||0)>(m[n].ts||0)))m[n]=o[n]}catch(e){}return m}
 function dkWrittenAfter(n,off){return S.entries.some(e=>e.customer===n&&e.g!=='k'&&(e.ts||0)>(off.ts||0))||S.memos.some(m=>m.customer===n&&!m.nodk&&(m.ts||0)>(off.ts||0))||S.running.some(r=>r.customer===n&&r.dk&&(r.ts||0)>(off.ts||0))}
-function dkHid(d){const h=new Set();for(const c of S.contacts)if((c.dkhide||[]).includes(d))h.add(c.name);try{for(const n of JSON.parse(localStorage.getItem('dkhide:'+d)||'[]'))h.add(n)}catch(e){}const off=dkOffMap();for(const n in off)if(d>=off[n].date&&!dkWrittenAfter(n,off[n]))h.add(n);return h}
+function dkHid(d){const h=new Set(),off=dkOffMap(),back=n=>off[n]&&dkWrittenAfter(n,off[n]);for(const c of S.contacts)if((c.dkhide||[]).includes(d)&&!back(c.name))h.add(c.name);try{for(const n of JSON.parse(localStorage.getItem('dkhide:'+d)||'[]'))if(!back(n))h.add(n)}catch(e){}for(const n in off)if(d>=off[n].date&&!dkWrittenAfter(n,off[n]))h.add(n);return h} /* আবার লিখলে (নতুন বিল) মুছে দেওয়া নাম দৈনিক খাতায় ফিরবে — dkhide আজকের হলেও */
 async function dkSetOff(nm,dd){const off={date:dd||today(),ts:Date.now()};try{const o=JSON.parse(localStorage.getItem('dkoff')||'{}');o[nm]=off;localStorage.setItem('dkoff',JSON.stringify(o))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===nm);try{if(c){const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,daily:false,dkoff:off,dkhide:[...new Set([...(c.dkhide||[]),off.date])]})}else await col.contacts.add({type:'customer',name:nm,phone:'',address:'',daily:false,items:[],dkoff:off,dkhide:[off.date],ts:Date.now()})}catch(e){}}
 function dkClearOffLocal(nm){try{const o=JSON.parse(localStorage.getItem('dkoff')||'{}');delete o[nm];localStorage.setItem('dkoff',JSON.stringify(o))}catch(e){}}
+async function dkUnhide(nm,dd){/* আগের পাওনার বিল লেখা মানেই আবার লেখা: সরানো নাম দৈনিক খাতায় ফিরবে */try{dkClearOffLocal(nm);const k='dkhide:'+(dd||today());localStorage.setItem(k,JSON.stringify(JSON.parse(localStorage.getItem(k)||'[]').filter(x=>x!==nm)))}catch(e){}const c=S.contacts.find(x=>x.type==='customer'&&x.name===nm);try{if(c&&(c.dkoff||(c.dkhide||[]).includes(dd||today()))){const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkoff:null,dkhide:(c.dkhide||[]).filter(x=>x!==(dd||today()))});c.dkoff=null;c.dkhide=(c.dkhide||[]).filter(x=>x!==(dd||today()))}}catch(e){}}
 function dkNext(n,d,P,isAct){
   if(!(P.end>0))return P.next||'';
   let nx;
@@ -1768,6 +1769,7 @@ async function dbillSaveCore(){
   const r=st.dPre;if(!r||!r.name)return null;
   const {doc,nl,name}=r;
   const ref=await col.running.add(doc);
+  if(doc.dk)await dkUnhide(name,doc.date);st.dkd=doc.date;
   await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
   st.dPre=null;st.dSaved=1;st.dDraft={cart:st.cart.map(c=>({...c})),f:{}};
   return {ref,doc};
@@ -1840,6 +1842,7 @@ async function chalanSave(payAll){
   const doc={customer:name,phone:$('#chp').value.trim()||phoneOf(name),lines:nl,pays:amt>0?[{amount:amt,date:pd,ts}]:[],jer,jdir:'owe',jerDate:jer>0?($('#chjd').value||''):'',lab,fare,date,ts};if(nl.some(l=>isAger(l.name)))doc.dk=1; /* আগের পাওনা: দৈনিক খাতায় যাবে, বাকি খাতায় নয় */
   try{
     let ref;if(st.chEditId){ref={id:st.chEditId};await col.running.doc(st.chEditId).set(doc);st.chEditId=null}else ref=await col.running.add(doc);
+    if(doc.dk)await dkUnhide(name,date);st.dkd=date;
     st.chSaved=ref.id;st.chLastId=ref.id;st.chKey=chKey();st.chDraft={cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])};if(payAll){st.chDraft=null;st.chMem={};st.qsel=[];st.chLastId=null;st.chname='';{const e=$('#chname');if(e)e.value=''}}render();renderRb();
     return ref.id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।');return null}
@@ -1961,7 +1964,7 @@ function buildRec(noName){
   {const bd=st.bdate||today(),diff=lines.some(l=>l.date&&l.date!==bd);lines.forEach(l=>{if(diff)l.date=l.date||bd;else delete l.date})}
   const total=r2(lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),jer=Math.max(num(st.jer)||0,0),jdir=st.jdir==='owe'?'owe':'get',paid=Math.max(num(st.paid)||0,0),gave=Math.max(num(st.gave)||0,0),due=r2((jdir==='owe'?-jer:jer)+total-paid+gave);
   const name=st.cust.trim().replace(/\s+/g,' ');
-  if(due!==0&&!name&&!noName){msg('বাকি বা পাওনা থাকলে নাম দিতে হবে।');return null}
+  if(!name&&lines.some(l=>isAger(l.name))){msg('আগের পাওনা কার, নাম দিন — নাম ছাড়া দৈনিক খাতায় যাবে না।');return null} if(due!==0&&!name&&!noName){msg('বাকি বা পাওনা থাকলে নাম দিতে হবে।');return null}
   const no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
   const rec={no,customer:name||'নগদ গ্রাহক',phone:st.cph.trim(),items:lines,total,jer,jdir,jerDate:jer>0?(st.jerd||''):'',paid,paidDate:paid>0?(st.paidd||''):'',gave,due,nodk:name&&lines.some(l=>isAger(l.name))?false:due<=0,date:st.bdate||today(),ts:Date.now()}; /* আগের পাওনা থাকলে দৈনিক খাতায় যাবে, পরিশোধ হলেও */
   return rec;
@@ -2022,6 +2025,7 @@ async function saveMemo0(o){
     const ref=await col.memos.add({...rec});rec.id=ref.id;
     await Promise.all(rec.items.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
     if(led)await memoLedger(rec,ref.id);
+    if((rec.items||[]).some(i=>isAger(i.name)))await dkUnhide(rec.customer,rec.date);st.dkd=rec.date; /* দৈনিক খাতা বিলের তারিখেই খুলবে */
     st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';{const qe=$('#q');if(qe)qe.value=''}st._freshMemo=ref.id;
     st.draft=null;
     if(o.khata){zeroQty(st.cart);closeSheet();st.dkd=rec.date;setTab('pos');render();return ref.id}
