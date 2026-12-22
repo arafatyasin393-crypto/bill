@@ -1021,6 +1021,7 @@ function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
   const d=st.dkd||(st.dkd=today());
+  const future=d>today(); /* ২৩-১২-২০২৬: সামনের তারিখের কার্ড ওই তারিখ আসার আগে দেখাবে না; সামনে গেলে পাতা ফাঁকা */
   const first={};
   for(const e of S.entries)if(e.g!=='k'&&e.customer&&dkOwnEntry(e)&&(e.date||'')===d)first[e.customer]=Math.min(first[e.customer]||1e15,e.ts||1e14);
   for(const m of S.memos)if(m.customer&&!m.nodk&&(m.date===d||(m.items||[]).some(i=>i.date===d)))first[m.customer]=Math.min(first[m.customer]||1e15,m.ts||1e14);
@@ -1052,7 +1053,7 @@ function renderDk(){
     ${nx?`<div class='pkx red' data-a='dkgo' data-d='${esc(nx)}' data-name='${esc(n)}' role='button' style='cursor:pointer'>${esc(fdate(nx))} তারিখে গেলো ›</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const mjN=S.contacts.filter(c=>c.type==='customer'&&!hid.has(c.name)&&dkMj(c.name,d).from===d).map(c=>c.name);
-  const dkAll=[...act,...rest,...auto,...mjN.filter(n=>!act.includes(n)&&!rest.includes(n)&&!auto.includes(n))];if(st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);const dkMeta={};
+  const dkAll=future?[]:[...act,...rest,...auto,...mjN.filter(n=>!act.includes(n)&&!rest.includes(n)&&!auto.includes(n))];if(!future&&st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);const dkMeta={};
   dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb);dkMeta[n]={red:(P.pay>0&&grand<=0)?1:0,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.red-B.red)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
   const html=dkAll.filter(n=>!q||n.toLowerCase().includes(q)).map(blk).join('');
@@ -1060,7 +1061,7 @@ function renderDk(){
   el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd'>${esc(dl)}</span><input type='date' id='dkdate2' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' data-a='dkd2' data-v='1' aria-label='পরের দিন'>›</button></div>
   <div class='dksr noprint'><input type='search' id='dkq' value='${esc(st.dkq||'')}' placeholder='🔍 নাম দিয়ে খুঁজুন' autocomplete='off' aria-label='নাম খুঁজুন'></div>
   <div class='pktot'>আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b></div>
-  ${html?`<div class='pkg'>${html}</div>`:`<div class='pkx' style='text-align:center;padding:30px'>${q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}</div>`}
+  ${html?`<div class='pkg'>${html}</div>`:`<div class='pkx' style='text-align:center;padding:30px'>${future?'এই তারিখ এখনো আসেনি':(q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই')}</div>`}
   <div class='noprint' style='text-align:center;margin-top:16px'><button type='button' class='lnk' data-a='dkopen'>👥 গ্রাহক তালিকা</button> <button type='button' class='lnk' data-a='dkd2' data-v='0'>আজ</button>${hid.size?` <button type='button' class='lnk' data-a='dkhl'>↩ সরানো ঘর (${nf.format(hid.size)})</button>`:''}</div></div>
   ${st.canWrite?`<button type='button' class='pkfab' data-a='dknewo'>+ নতুন ক্রেতা</button>`:''}`;
   if(hadQ){const qi=$('#dkq');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length)}catch(e){}}}
@@ -1110,15 +1111,15 @@ async function dkItemWrite(mid,ix,patch){
     if(hit){const {id:_c,...vd}=hit;if(patch)await col.moves.doc(hit.id).set({...vd,qty:stockQty({...old,...patch})});else await col.moves.doc(hit.id).delete()}}
 }
 function dkSheet(editId){
-  const d=st.dkd||today(),ec=editId?S.contacts.find(c=>c.id===editId):null;
+  const d=st.dkd||today(),future=d>today(),ec=editId?S.contacts.find(c=>c.id===editId):null;
   st.dkEdit=ec?ec.id:'';st.dkSel=new Set(ec&&ec.items?ec.items:[]);
-  const hid0=dkHid(d);const list=S.contacts.filter(c=>c.type==='customer'&&c.daily&&!hid0.has(c.name)).sort((a,b)=>a.name.localeCompare(b.name,'bn'));
+  const hid0=dkHid(d);const list=future?[]:S.contacts.filter(c=>c.type==='customer'&&c.daily&&!hid0.has(c.name)).sort((a,b)=>a.name.localeCompare(b.name,'bn'));
   {const have=new Set(list.map(c=>c.name)),act=new Set();
    for(const e of S.entries)if(e.g!=='k'&&dkOwnEntry(e)&&(e.date||'')===d&&e.customer)act.add(e.customer);
    for(const m of S.memos)if(m.customer&&(m.date===d||(m.items||[]).some(i=>i.date===d)))act.add(m.customer);
    for(const r of S.running)if(r.customer&&r.dk&&(r.date===d||(r.lines||[]).some(i=>i.date===d)))act.add(r.customer);
    for(const c of S.contacts)if(c.type==='customer'&&dkMj(c.name,d).from===d)act.add(c.name);
-   [...act].filter(n=>!have.has(n)&&n!=='নগদ গ্রাহক'&&!hid0.has(n)).sort((a,b)=>a.localeCompare(b,'bn')).forEach(n=>list.push({name:n,items:[],id:''}))}
+   if(!future)[...act].filter(n=>!have.has(n)&&n!=='নগদ গ্রাহক'&&!hid0.has(n)).sort((a,b)=>a.localeCompare(b,'bn')).forEach(n=>list.push({name:n,items:[],id:''}))}
   const g=groups();
   const rk=p=>{const k=KEYI.indexOf(p.name);return k<0?99:k};
   const prods=S.products.slice().sort((a,b)=>rk(a)-rk(b)||a.name.localeCompare(b.name,'bn'));
@@ -1133,7 +1134,7 @@ function dkSheet(editId){
     ${pf}<div class='dkf2'>${due&&!DK_BAKI_SEP?`<span class='mu' style='align-self:center'>${due>0?'এখন মোট বাকি ':'এখন অগ্রিম '}${money(Math.abs(due))}</span>`:''}<span style='flex:1'></span><button type='button' class='lnk' data-a='dkuse' data-name='${esc(c.name)}'>➕ মাল লিখুন</button>${c.id?`<button type='button' class='lnk' data-a='dked' data-id='${esc(c.id)}' aria-label='বদলান'>✎</button><button type='button' class='lnk' data-a='dkrm' data-id='${esc(c.id)}' aria-label='বাদ দিন'>✕</button>`:''}</div></div>`}).join('');
   return `${head('📒 দৈনিক খাতা')}${(st.canWrite&&S.contacts.some(c=>c.type==='customer'&&c.daily))?`<button type='button' class='lnk' data-a='dkclear' style='width:100%;min-height:44px;margin-bottom:8px'>🧹 সবার নাম সরান (নতুন করে শুরু)</button>`:''}
   <div class='dkd'><button type='button' class='lnk' data-a='dkday' data-v='-1' aria-label='আগের দিন'>◀</button><input type='date' id='dkdate' value='${esc(d)}'><button type='button' class='lnk' data-a='dkday' data-v='1' aria-label='পরের দিন'>▶</button><button type='button' class='lnk' data-a='dkday' data-v='0'>আজ</button></div>
-  ${list.length?`<div class='mu'>${esc(fdate(d))} তারিখে সবার মোট: <b>${money(grand)}</b></div>${cards}`:`<div class='empty'>এখনো কেউ নেই। নিচে নাম যোগ করুন।</div>`}
+  ${future?`<div class='empty'>এই তারিখ এখনো আসেনি।</div>`:(list.length?`<div class='mu'>${esc(fdate(d))} তারিখে সবার মোট: <b>${money(grand)}</b></div>${cards}`:`<div class='empty'>এখনো কেউ নেই। নিচে নাম যোগ করুন।</div>`)}
   <details class='card' style='padding:6px 12px 12px;margin-top:14px'${ec?' open':''}><summary style='cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center'>＋ নতুন নাম যোগ / মাল বদল</summary>
   <form id='dkf' autocomplete='off'><input id='dkn' list='custs' maxlength='80' placeholder='নাম লিখুন' aria-label='নাম' value='${esc(ec?ec.name:'')}' style='margin-top:10px'>
   <div class='mu' style='margin-top:8px'>কী কী মাল নেয় (চাপ দিয়ে বাছুন):</div>
