@@ -973,13 +973,15 @@ function dkPage(n,d){
   const tot=dkDay(n,d).total,MJ=dkMj(n,d),sale=r2(jer+MJ.mj+tot+oth);
   return {jer,jd,pay,oth,next,sale,mj:MJ.mj,mjd:MJ.mjd,mjfrom:MJ.from,net:r2(tot+oth-pay),end:r2(sale-pay)};
 }
+/* ২৩-১২-২০২৬: শুধু দৈনিক খাতার স্লিপে দুইটা জের যোগ হয়ে একটা জের, শেষ জেরের তারিখ দিয়ে; কার্ড/শিট আগের মতোই */
+const dkJerOne=P=>({amt:r2((P.jer||0)+(P.mj||0)),date:[P.jd,P.mjd].filter(Boolean).sort().pop()||''});
 function dkBlockHTML(n,d){
   const D=dkDay(n,d),P=dkPage(n,d);
   const ps=S.entries.filter(e=>e.customer===n&&e.g!=='k'&&dkOwnEntry(e)&&(e.date||'')===d&&e.type==='pay').sort((x,y)=>(x.ts||0)-(y.ts||0));
   const L=P.pay,jr=P.jer,mb=dkMb(n,d,D,P),grand=r2(P.end+mb);
   const rows=D.rows.map(r=>`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`).join('');
   const totAll=r2(P.sale+mb); /* ২৩-১২-২০২৬: দৈনিক খাতার স্লিপে বাকি লাইন নয়, জমার লাইন থাকবে—জমা না হলে ফাঁকা, হলে অঙ্ক বসবে */
-  return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(d))}</b></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rl'></div>${rows}${P.oth?`<div class='rr'><span>অন্যান্য</span><span>${smoney(P.oth)}</span></div>`:''}<div class='rl'></div><div class='rr'><span>টাকা</span><b>${smoney(r2(P.sale-P.jer-P.mj))}</b></div>${jr?`<div class='rr'><span>জের${P.jd?' ('+esc(fdate(P.jd))+')':''}</span><span>${smoney(jr)}</span></div>`:''}${P.mj?`<div class='rr'><span>জের${P.mjd?' ('+esc(fdate(P.mjd))+')':''}</span><span>${smoney(P.mj)}</span></div>`:''}${(jr||mb||P.mj)?`<div class='rr'><span>মোট টাকা</span><b>${smoney(totAll)}</b></div>`:''}${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:`<div class='rr'><span>জমা</span><span></span></div>`}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
+  return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(d))}</b></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rl'></div>${rows}${P.oth?`<div class='rr'><span>অন্যান্য</span><span>${smoney(P.oth)}</span></div>`:''}<div class='rl'></div><div class='rr'><span>টাকা</span><b>${smoney(r2(P.sale-P.jer-P.mj))}</b></div>${(()=>{const J=dkJerOne(P);return J.amt?`<div class='rr'><span>জের${J.date?' ('+esc(fdate(J.date))+')':''}</span><span>${smoney(J.amt)}</span></div>`:''})()}${(jr||mb||P.mj)?`<div class='rr'><span>মোট টাকা</span><b>${smoney(totAll)}</b></div>`:''}${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:`<div class='rr'><span>জমা</span><span></span></div>`}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
 }
 const dkAdd=(s,k)=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+k);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const dkClampD=d=>(d&&d>today())?today():(d||today()); /* ২৩-১২-২০২৬: দৈনিক খাতা আজ পর্যন্তই দেখাবে, সামনের তারিখে যাওয়া যাবে না */
