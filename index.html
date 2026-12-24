@@ -779,7 +779,8 @@ const hueOf=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))%36
 function pimg(p,sm){return `<span class='im${sm?' sm':''}' style='--h:${hueOf(p.name)}'>${(p.photo&&imgUrl(p.photo))?`<img src='${esc(imgUrl(p.photo))}' alt=''>`:`<i class='em'>${esc(p.emoji||emo(p.name))}</i>`}</span>`}
 const cn=n=>String(n==null?'':n).replace(/\s*\((কাঁচা|পাকা)\)\s*$/,'');
 const eff=e=>e.type==='owe'?r2((e.amount||0)-(e.cut||0)):(e.amount||0);
-function groups(kind){
+let _dataVer=0;const _grpCache={};function dataBump(){_dataVer++;_grpCache.c=null;_grpCache.k=null;_alertCache=null;if(typeof dkCacheClear==='function')dkCacheClear()}
+function groups(kind){const _gk=kind==='k'?'k':'c';if(_grpCache[_gk]&&_grpCache[_gk].v===_dataVer)return _grpCache[_gk].a;
   const kh=kind==='k',m=new Map();
   for(const e of S.entries){
     if((e.g==='k')!==kh)continue;
@@ -788,7 +789,7 @@ function groups(kind){
   }
   const a=[...m.values()];
   a.forEach(g=>{g.rows.sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.ts||0)-(x.ts||0));const r=g.rows.find(x=>x.phone);g.phone=r?r.phone:'';const c=S.contacts.find(x=>x.name===g.name&&x.phone);if(c)g.phone=c.phone});
-  return a.sort((x,y)=>kh?(x.due-y.due||x.name.localeCompare(y.name,'bn')):(y.due-x.due||x.name.localeCompare(y.name,'bn')));
+  a.sort((x,y)=>kh?(x.due-y.due||x.name.localeCompare(y.name,'bn')):(y.due-x.due||x.name.localeCompare(y.name,'bn')));_grpCache[_gk]={v:_dataVer,a};return a;
 }
 
 /* ---------- sheet ---------- */
@@ -821,7 +822,9 @@ async function ackAlert(key){const a={...(st.acks||{})},now=Date.now();a[key]=no
 const staleMark=key=>(st.staleKeys&&st.staleKeys.has(key))?`<span class='stale' data-ack='${esc(key)}'>🔔 ৭ দিন আপডেট নেই</span>`:'';
 const WEEK=7*864e5;
 const tsOf=x=>(x&&(x.ts||Date.parse(x.date)))||0;
+let _alertCache=null;
 function alertData(){
+  const _ak=_dataVer+'|'+today()+'|'+JSON.stringify(st.acks||{});if(_alertCache&&_alertCache.k===_ak)return _alertCache.a;
   const now=Date.now(),last={};
   for(const m of S.moves){const v=tsOf(m);if(v>(last[m.pid]||0))last[m.pid]=v}
   const ak=st.acks||{};
@@ -829,8 +832,9 @@ function alertData(){
   const baki=[...groups('c'),...groups('k')].map(g=>({g,key:'c:'+g.name,v:Math.max(g.last?Date.parse(g.last+'T00:00:00'):0,ak['c:'+g.name]||0)})).filter(x=>x.g.due!==0&&x.v&&now-x.v>=WEEK).sort((a,b)=>a.v-b.v);
   const rb=[];
   const pd=d=>d?(Date.parse(d+'T00:00:00')||0):0,bnames=new Set(baki.map(x=>x.g.name));
-  const dk=S.contacts.filter(c=>c.type==='customer'&&c.daily&&!bnames.has(c.name)).map(c=>{let v=Math.max(c.ts||0,ak['dk:'+c.name]||0);for(const m of S.memos)if(m.customer===c.name)v=Math.max(v,pd(m.date),m.ts||0);for(const e of S.entries)if(e.customer===c.name)v=Math.max(v,pd(e.date));return {c,key:'dk:'+c.name,v}}).filter(x=>x.v&&now-x.v>=WEEK).sort((a,b)=>a.v-b.v);
-  return {items,baki,rb,dk};
+  const _lm={};for(const m of S.memos){const v=Math.max(pd(m.date),m.ts||0);if(v>(_lm[m.customer]||0))_lm[m.customer]=v}for(const e of S.entries){const v=pd(e.date);if(v>(_lm[e.customer]||0))_lm[e.customer]=v}
+  const dk=S.contacts.filter(c=>c.type==='customer'&&c.daily&&!bnames.has(c.name)).map(c=>({c,key:'dk:'+c.name,v:Math.max(c.ts||0,ak['dk:'+c.name]||0,_lm[c.name]||0)})).filter(x=>x.v&&now-x.v>=WEEK).sort((a,b)=>a.v-b.v);
+  const _out={items,baki,rb,dk};_alertCache={k:_ak,a:_out};return _out;
 }
 function renderAlerts(){
   const A=alertData(),total=A.items.length+A.baki.length+A.rb.length+A.dk.length;
@@ -893,22 +897,22 @@ function startMic(inp){
   const SEL='input:not([type=file]):not([type=date]):not([type=radio]):not([type=checkbox]):not([type=hidden]):not([type=range]):not([type=submit]):not([readonly]):not(.mi)';
   const attach=()=>document.querySelectorAll(SEL).forEach(i=>i.classList.add('mi'));
   attach();
-  new MutationObserver(()=>{cancelAnimationFrame(attach._r);attach._r=requestAnimationFrame(attach)}).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.matches&&n.matches(SEL))n.classList.add('mi');if(n.querySelectorAll)n.querySelectorAll(SEL).forEach(i=>i.classList.add('mi'))}}).observe(document.body,{childList:true,subtree:true});
   const inMic=(e,t)=>{if(!t||!t.classList||!t.classList.contains('mi'))return false;const r=t.getBoundingClientRect(),w=t.getAttribute('inputmode')==='decimal'?30:40;return e.clientX>r.right-w};
   document.addEventListener('mousedown',e=>{if(inMic(e,e.target))e.preventDefault()},true);
   document.addEventListener('click',e=>{if(inMic(e,e.target)){e.preventDefault();e.stopPropagation();e.target.blur();startMic(e.target)}},true);
 })();
 let _rsq=0,_tch=0;addEventListener('touchstart',()=>{_tch=1},{passive:true});addEventListener('touchend',()=>{setTimeout(()=>{_tch=0},250)},{passive:true});addEventListener('touchcancel',()=>{_tch=0},{passive:true});function renderSoon(){if(_rsq)return;_rsq=setTimeout(function go(){if(_tch||window.__composing){_rsq=setTimeout(go,150);return}_rsq=0;render()},80)}
-function render(){dkCacheClear();
+function render(){
   if(st.dkp&&st.dkp.fresh&&!$('#ov').hidden){st.dkp.fresh=false;setTimeout(dkReopen,0)}
   const tabs=[['pos','🛒','বিক্রি'],['dk','📖','দৈনিক খাতা'],['day',calIcon(),'দৈনিক হিসাব'],['items','📦','মালামাল'],['baki','📒','বাকি খাতা'],['chalan','🚚','চালান'],['dbill','📅','তারিখ সহ বিল'],['memo','🧾','বিলিং'],['contacts','📇','যোগাযোগ'],['dash','📊','ড্যাশবোর্ড'],['hal','📔','হালখাতা'],['ghor','🏠','ঘর খরচ'],['tag','⏰','তাগাদা'],['calc','🧮','ক্যালকুলেটর']].filter(x=>st.canWrite||(x[0]!=='pos'&&x[0]!=='chalan'&&x[0]!=='dbill'));
   if(!tabs.some(x=>x[0]===st.tab))st.tab=tabs[0][0];
   st.navDay=today();
-  unplaceHd();$('#nav').innerHTML=tabs.map(([k,i,l])=>`<button type='button' role='tab' data-a='tab' data-v='${k}' style='--h:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][0]};--h2:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][1]}' aria-selected='${st.tab===k}'><span>${i}</span>${l}</button>`).join('')+`<button type='button' class='deskonly' data-a='setgo' style='--h:210;--h2:230'><span>⚙</span>সেটিং</button><button type='button' class='deskonly' data-a='fs' style='--h:260;--h2:280'><span>⛶</span>ফুল স্ক্রিন</button><div class='deskonly logoslot' data-a='brand'>${logoImg()?`<img src='${esc(logoImg())}' alt='লোগো'>`:'<span>লোগো এখানে বসবে<br>(ছুঁয়ে দিন)</span>'}</div>`;
-  navSlots();placeHd();renderAlerts();renderExtra();
+  unplaceHd();const _navKey=st.canWrite+'|'+today()+'|'+(logoImg()?'L':'')+'|'+tabs.map(x=>x[0]).join(',');if($('#nav').dataset.k!==_navKey){$('#nav').dataset.k=_navKey;$('#nav').innerHTML=tabs.map(([k,i,l])=>`<button type='button' role='tab' data-a='tab' data-v='${k}' style='--h:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][0]};--h2:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][1]}' aria-selected='${st.tab===k}'><span>${i}</span>${l}</button>`).join('')+`<button type='button' class='deskonly' data-a='setgo' style='--h:210;--h2:230'><span>⚙</span>সেটিং</button><button type='button' class='deskonly' data-a='fs' style='--h:260;--h2:280'><span>⛶</span>ফুল স্ক্রিন</button><div class='deskonly logoslot' data-a='brand'>${logoImg()?`<img src='${esc(logoImg())}' alt='লোগো'>`:'<span>লোগো এখানে বসবে<br>(ছুঁয়ে দিন)</span>'}</div>`;navSlots()}else{$('#nav').querySelectorAll('button[data-a=tab]').forEach(b=>b.setAttribute('aria-selected',String(st.tab===b.dataset.v)))}
+  placeHd();renderAlerts();renderExtra();
   for(const k of ['pos','dk','day','items','baki','chalan','dbill','memo','contacts','dash','hal','ghor','tag','calc'])$('#v-'+k).hidden=st.tab!==k;
   $('#newp').hidden=!st.canWrite;$('#newc').hidden=!st.canWrite;$('#newe').hidden=!st.canWrite;$('#arotBtn').hidden=!st.canWrite;
-  {const setDL=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};const nm=new Set([...groups().map(g=>g.name),...S.contacts.filter(c=>c.type==='customer').map(c=>c.name)]);setDL('#custs',[...nm].map(n=>`<option value='${esc(n)}'>`).join(''));setDL('#sups',S.contacts.filter(c=>c.type==='supplier').map(c=>`<option value='${esc(c.name)}'>`).join(''));setDL('#khs',groups('k').map(g=>`<option value='${esc(g.name)}'>`).join(''));setDL('#itemnames',S.products.map(p=>`<option value='${esc(p.name)}'>`).join(''))}
+  {const setDL=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};if(window.__dlVer!==_dataVer){window.__dlVer=_dataVer;const nm=new Set([...groups().map(g=>g.name),...S.contacts.filter(c=>c.type==='customer').map(c=>c.name)]);setDL('#custs',[...nm].map(n=>`<option value='${esc(n)}'>`).join(''));setDL('#sups',S.contacts.filter(c=>c.type==='supplier').map(c=>`<option value='${esc(c.name)}'>`).join(''));setDL('#khs',groups('k').map(g=>`<option value='${esc(g.name)}'>`).join(''));setDL('#itemnames',S.products.map(p=>`<option value='${esc(p.name)}'>`).join(''))}}
   {const TB=st.tab;if(TB==='pos'||TB==='chalan'||TB==='dbill')renderPos();if(TB==='items')renderItems();if(TB==='baki')renderBaki();if(TB==='memo')renderMemos();if(TB==='contacts')renderContacts()}renderCartBar();if(st.tab==='day')renderDay();if(st.tab==='dk')renderDk();
   if(st.sp&&!$('#ov').hidden&&prod(st.sp)&&$('#sq')&&$('#sq').value===''){const sc=$('#shc'),y=sc.scrollTop;sc.innerHTML=stockSheet(prod(st.sp));sc.scrollTop=y}
   if(st.rbid&&!$('#ov').hidden&&$('#rbpaid')){const r=S.running.find(x=>x.id===st.rbid);if(r){const sc=$('#shc'),y=sc.scrollTop,ids=['rbpaid','rbpay','rbn','rbq','rbl','rbr','rbu','rbj','rbjd','rbd'],keep=ids.map(i=>[i,$('#'+i)?$('#'+i).value:'']);sc.innerHTML=rbSheet(r);keep.forEach(([i,v])=>{if($('#'+i)&&v!=='')$('#'+i).value=v});sc.scrollTop=y}}
@@ -1041,7 +1045,7 @@ async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* 
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
 /* ২৪-১২-২০২৬: সার্চ বক্সের নাম মুছতে দেরি হচ্ছিল—পুরো পেজ আবার না সাজিয়ে কার্ডগুলো সাথে সাথে দেখানো/লুকানো হবে */
 function dkFilterFast(){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||c.dataset.dkname.toLowerCase().includes(q);c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}clearTimeout(window.__dkFitT);window.__dkFitT=setTimeout(()=>{if(typeof fitDk==='function')fitDk()},120)}
-function renderDk(){dkCacheClear();
+function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
   const d=st.dkd=dkClampD(st.dkd);
@@ -2118,7 +2122,7 @@ function receiptFile0(html,title){
   return `<!doctype html><html lang='bn'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>${esc(title)}</title><link href='https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap' rel='stylesheet'><style>body{margin:0;background:#fff;color:#000;font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif}.bar{padding:12px;text-align:center;background:#eee}.bar button{font:inherit;font-weight:700;font-size:18px;padding:12px 24px}.paper{background:#fff;color:#000;border:1px dashed #cadfda;border-radius:4px;padding:12px;margin:10px auto;max-width:320px;box-sizing:border-box}.rc{margin:0 auto;padding:0;font-size:13px;line-height:1.4;color:#000}.rh{text-align:center}.rl{border-top:1px solid #e4e4e4;margin:6px 0}.rr{display:flex;justify-content:space-between;gap:8px}.ri{margin:4px 0}.rc{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='170'%3E%3Ctext x='150' y='95' transform='rotate%28-24 150 95%29' text-anchor='middle' font-size='22' font-weight='700' font-family='Noto Sans Bengali,Hind Siliguri,sans-serif' fill='%23f3f3f3'%3E%E0%A6%86%E0%A6%95%E0%A6%B0%E0%A6%BE%E0%A6%AE %E0%A6%AC%E0%A6%BE%E0%A6%A3%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%AF %E0%A6%AD%E0%A6%BE%E0%A6%A3%E0%A7%8D%E0%A6%A1%E0%A6%BE%E0%A6%B0%3C/text%3E%3C/svg%3E");background-size:300px 170px;background-repeat:no-repeat;background-position:center}.rc{font-size:15px;font-weight:500}.rc b{font-weight:600}.rh div{font-size:14px}.rh .nm{font-size:22px;line-height:1.25}.rh .sb{font-size:16px;margin-top:3px}.rc{container-type:inline-size}.rh .pl{font-size:12px;font-size:min(13px,4cqw);white-space:nowrap}.rr>span:last-child,.rr>b:last-child{font-size:18px;white-space:nowrap}.rdt,.rr.rdt>b,.rr.rdt>span{font-size:12px;font-size:min(13px,4cqw);font-weight:500}@media print{.bar{display:none}@page{margin:0}.paper{margin:10px auto}}</style></head><body><div class='bar'><button onclick='window.print()'>প্রিন্ট করুন</button></div><div class='paper'>${html}</div><script>window.addEventListener('load',function(){setTimeout(function(){try{var r=document.querySelector('.rc'),s=document.createElement('style');s.textContent='@media print{@page{size:${st.w==='48mm'?58:80}mm '+(Math.ceil(r.offsetHeight*25.4/96)+10)+'mm;margin:0}}';document.head.appendChild(s);window.print()}catch(e){}},500)})<\/script></body></html>`;
 }
 function showDoc(title,html,name,extra){
-  setTimeout(()=>{if(st.doc)slipPng(st.doc.html,st.w==='48mm'?384:576).catch(()=>{})},200);
+  setTimeout(()=>{if(st.doc)slipPng(st.doc.html,st.w==='48mm'?384:576,false,1).catch(()=>{})},60);
   st.doc={html,name,src:(st.doc&&st.doc.html===html&&st.doc.name===name)?st.doc.src:undefined};$('#rcpt').innerHTML=html;$('#rcpt').style.width=st.w;
   openSheet(`${head(title)}<div class='paper' style='max-width:${st.w==='48mm'?'240px':'320px'}'>${html}</div>
   <button type='button' class='btn full' data-a='btprint'>🖨 ব্লুটুথ প্রিন্টারে প্রিন্ট (RawBT)</button>
@@ -2172,20 +2176,22 @@ const rollMm=()=>st.w==='48mm'?58:80;
 function pageSize(h){let e=document.getElementById('pgsz');if(!e){e=document.createElement('style');e.id='pgsz';document.head.appendChild(e)}e.textContent=h?`@media print{@page{size:${rollMm()}mm ${h}mm;margin:0}}`:''}
 let _slipFont=null;
 async function slipFontCss(){
-  if(_slipFont)return _slipFont;
+  if(_slipFont)return _slipFont;if(window.__slipFontP)return window.__slipFontP;window.__slipFontP=(async()=>{try{return await _slipFontLoad()}catch(e){window.__slipFontP=null;throw e}})();return window.__slipFontP}
+async function _slipFontLoad(){
   const css=await (await fetch('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;600;700&display=swap')).text();
   const blocks=css.split('@font-face').slice(1).filter(b=>!b.includes('unicode-range')||b.includes('U+0980-09FF')||b.includes('U+0000-00FF'));
-  let out='';
-  for(const b of blocks){
+  const parts=await Promise.all(blocks.map(async b=>{
     const w=(b.match(/font-weight:\s*(\d+)/)||[])[1]||'500';
-    const u=(b.match(/url\((https:[^)]+)\)/)||[])[1];if(!u)continue;
+    const u=(b.match(/url\((https:[^)]+)\)/)||[])[1];if(!u)return '';
     const buf=await (await fetch(u)).arrayBuffer();
     let bin='';const bytes=new Uint8Array(buf);for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-    out+="@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:"+w+";src:url(data:font/woff2;base64,"+btoa(bin)+")}";
-  }
+    return "@font-face{font-family:'Noto Sans Bengali';font-style:normal;font-weight:"+w+";src:url(data:font/woff2;base64,"+btoa(bin)+")}";
+  }));let out=parts.join('');
   _slipFont=out;return out;
 }
-async function slipPng(html,w0,wide){
+const _slipCache=new Map();
+async function slipPng(html,w0,wide,scale){const _ck=w0+'|'+(wide?1:0)+'|'+(scale||2)+'|'+html;if(_slipCache.has(_ck))return _slipCache.get(_ck);const _p=_slipPngMake(html,w0,wide,scale);_slipCache.set(_ck,_p);if(_slipCache.size>6)_slipCache.delete(_slipCache.keys().next().value);_p.catch(()=>_slipCache.delete(_ck));return _p}
+async function _slipPngMake(html,w0,wide,scale){
   let fontCss='';try{fontCss=await slipFontCss()}catch(e){}
   /* Download/print image = exactly the page slip: white space both
      sides, dashed-border paper centred, same proportions and text
@@ -2203,7 +2209,7 @@ async function slipPng(html,w0,wide){
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><foreignObject x='0' y='0' width='${w}' height='${h}'>${xml}</foreignObject></svg>`;
   const img=new Image();
   await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('image'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-  const k=2,c=document.createElement('canvas');c.width=w*k;c.height=h*k;
+  const k=scale||2,c=document.createElement('canvas');c.width=w*k;c.height=h*k;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(k,k);x.drawImage(img,0,0,w,h);
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
 }
@@ -2317,11 +2323,12 @@ async function escposFromBlob(blob,dots,thr){
 }
 function bytesB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 async function btPrint(){
-  if(!await autoSavePrint())return;
   const say=(t,c)=>{const e=rmsgEl();if(e){e.textContent=t;e.className='msg '+c}};
   say('প্রিন্টের জন্য বিল তৈরি হচ্ছে...','');
+  const _dots=st.w==='48mm'?384:576,_gen=(async()=>{const blob=await slipPng(st.doc.html,_dots,false,1);return escposFromBlob(blob,_dots,denv())})();
+  if(!await autoSavePrint())return;
   let bytes;
-  try{const blob=await slipPng(st.doc.html,st.w==='48mm'?384:576);bytes=await escposFromBlob(blob,st.w==='48mm'?384:576,denv())}
+  try{bytes=await _gen}
   catch(e){say('বিল তৈরি হয়নি। "বিল ডাউনলোড (ছবি)" ব্যবহার করুন।','err');return}
   let left=false;const mark=()=>{left=true};
   window.addEventListener('blur',mark,{once:true});document.addEventListener('visibilitychange',mark,{once:true});window.addEventListener('pagehide',mark,{once:true});
@@ -2782,7 +2789,7 @@ $('#bkbtn').addEventListener('click',backupAll);
 
 /* ---------- start ---------- */
 let _cacheT=0;
-function saveCache(){if(!window.__billUid)return;clearTimeout(_cacheT);_cacheT=setTimeout(()=>{try{const d={};for(const k of Object.keys(S))if(k!=='brand')d[k]=S[k];localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify(d))}catch(e){try{localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify({products:S.products,contacts:S.contacts,running:S.running,entries:S.entries,memos:S.memos,moves:S.moves,cash:S.cash}))}catch(_){}}},600)}
+function saveCache(){if(!window.__billUid)return;clearTimeout(_cacheT);_cacheT=setTimeout(()=>{try{const d={};for(const k of Object.keys(S))if(k!=='brand')d[k]=S[k];localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify(d))}catch(e){try{localStorage.setItem('billDataCache:'+window.__billUid,JSON.stringify({products:S.products,contacts:S.contacts,running:S.running,entries:S.entries,memos:S.memos,moves:S.moves,cash:S.cash}))}catch(_){}}},2500)}
 function loadCache(){if(!window.__billUid)return false;try{const d=JSON.parse(localStorage.getItem('billDataCache:'+window.__billUid)||'null');if(!d)return false;for(const k of Object.keys(S))if(Array.isArray(d[k]))S[k]=d[k];return S.products.length>0}catch(e){return false}}
 async function init(){
   const hadCache=loadCache();
@@ -2798,7 +2805,7 @@ async function init(){
   }
   for(const k of ['products','moves','entries','memos','contacts','running','cash','halkhata','ghor','tagada','brand']){
     col[k]=db.collection(k);
-    col[k].onSnapshot(s=>{const nd=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')nd.forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')nd.forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));let same=false;try{same=JSON.stringify(nd)===JSON.stringify(S[k])}catch(e){}S[k]=nd;if(k==='moves'||k==='products')_bk=null;saveCache();if(!same)renderSoon()},()=>{if(!S.products.length)$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
+    col[k].onSnapshot(s=>{const nd=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='memos')nd.forEach(m=>(m.items||[]).forEach(i=>{i.name=cn(i.name)}));if(k==='running')nd.forEach(r=>(r.lines||[]).forEach(l=>{l.name=cn(l.name)}));let same=nd.length===S[k].length;if(same)for(let i=0;i<nd.length;i++){const a=nd[i],b=S[k][i];if(a.id!==b.id||JSON.stringify(a)!==JSON.stringify(b)){same=false;break}}S[k]=nd;if(k==='moves'||k==='products')_bk=null;if(!same){dataBump();saveCache();renderSoon()}},()=>{if(!S.products.length)$('#stor').textContent='খাতা লোড করা যায়নি। পেজ আবার খুলুন।'});
   }
   arotRef=db.doc('settings/arot');
   arotRef.onSnapshot(s=>{setArot(s.exists?(s.data()||{}):{})},()=>{});
