@@ -968,7 +968,7 @@ function dkPage(n,d){
   for(const r of S.running){if(r.customer!==n||!r.dk)continue;const rd=r.date||'';
     for(const i of (r.lines||[])){const id=i.date||rd;if(id&&id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0)));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
     if(r.jdir==='owe'){if(rd<d){if(!cut||rd>=cut){jer=r2(jer-(r.lab||0)-(r.fare||0)-(r.jer||0));if(rd>jd)jd=rd}}else if(rd===d&&(r.jerDate||rd)>=cut)oth=r2(oth-(r.jer||0))}
-    else if(r.jer>0){const jdt=r.jerDate||rd;if(!cut||jdt>=cut){jer=r2(jer+r.jer);if(jdt&&jdt>jd)jd=jdt}}
+    else if(r.jer>0){const jdt=r.jerDate||rd;if(jdt&&jdt<=d&&(!cut||jdt>=cut)){jer=r2(jer+r.jer);if(jdt&&jdt>jd)jd=jdt}}
     for(const x of (r.pays||[])){if(x.date===d)pay=r2(pay+x.amount);else if((x.date||'')&&x.date<d&&(!cut||x.date>=cut))jer=r2(jer-x.amount)}}
   const tot=dkDay(n,d).total,MJ=dkMj(n,d),sale=r2(jer+MJ.mj+tot+oth);
   return {jer,jd,pay,oth,next,sale,mj:MJ.mj,mjd:MJ.mjd,mjfrom:MJ.from,net:r2(tot+oth-pay),end:r2(sale-pay)};
@@ -1017,8 +1017,14 @@ document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('
 /* সাময়িক হাতে বসানো জের: ২২-১২-২০২৬ ইয়াছিনের কথায় শুধু দৈনিক খাতার শিটে জমা নেওয়ার নিচে; তিনি বললে DK_JER_MANUAL=false করলেই ঘর ও যোগ সরে আগের জায়গায় ফিরবে (সেভ করা অঙ্ক মোছা হবে না) */
 const DK_JER_MANUAL=true;
 function dkJerGet(n){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkjer&&c.dkjer.amount!=null)return c.dkjer;try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');return o[n]||null}catch(e){return null}}
-function dkMj(n,d){if(!DK_JER_MANUAL)return{mj:0,mjd:'',from:''};const j=dkJerGet(n);if(!j||!(+j.amount>0))return{mj:0,mjd:'',from:''};const from=j.date||j.from||'';if(from&&d<from)return{mj:0,mjd:'',from};return{mj:r2(+j.amount),mjd:from,from}}
-async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* ২৩-১২-২০২৬: নতুন হাতে বসানো জের আগের জেরের সাথে যোগ হবে, বদলে যাবে না; একই অঙ্ক+তারিখ আবার বসালে দ্বিগুণ হবে না, খালি করলে সব সরবে */const val=amt>0?((old&&+old.amount===amt&&(old.date||old.from)===dt)?old:{amount:r2((old?+old.amount||0:0)+amt),date:dt,from:dt}):null;const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c){const{id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkjer:val});c.dkjer=val}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkjer:val,ts:Date.now()});try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');if(val)o[n]=val;else delete o[n];localStorage.setItem('dkjer',JSON.stringify(o))}catch(e){}}
+function dkMj(n,d){if(!DK_JER_MANUAL)return{mj:0,mjd:'',from:''};const j=dkJerGet(n);if(!j||!(+j.amount>0))return{mj:0,mjd:'',from:''};const start=j.from||j.date||'',from=j.date||start;if(start&&d<start)return{mj:0,mjd:'',from};
+  /* ২৪-১২-২০২৬: হাতে বসানো জেরের পরের জমা বাদ দিয়ে বাকিটাই জের হবে (মুন্না: জের ১২,৭২৭ − জমা ৮,০৪০ = ৪,৬৮৭)। ১৮-১২-এর আগের জমা dkPage-এর জেরে ঢোকে না বলে এখানে বাদ যাবে; ১৮-১২ থেকে জমা dkPage-এই বাদ যায়, দ্বিগুণ হবে না। আজকের জমা আজকের লাইনেই বাদ যাবে। */
+  let paid=0;const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid)),inWin=x=>x&&x>=start&&x<d&&(!cut||x<cut);
+  for(const e of S.entries)if(e.customer===n&&e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'&&inWin(e.date||''))paid=r2(paid+eff(e));
+  for(const m of S.memos)if(m.customer===n&&!m.nodk&&!led.has(m.id)&&(m.paid||0)>0&&inWin(m.date||''))paid=r2(paid+m.paid);
+  for(const r of S.running)if(r.customer===n&&r.dk)for(const x of (r.pays||[]))if(inWin(x.date||''))paid=r2(paid+x.amount);
+  return{mj:r2(+j.amount-paid),mjd:from,from}}
+async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* ২৩-১২-২০২৬: নতুন হাতে বসানো জের আগের জেরের সাথে যোগ হবে, বদলে যাবে না; একই অঙ্ক+তারিখ আবার বসালে দ্বিগুণ হবে না, খালি করলে সব সরবে */const val=amt>0?((old&&+old.amount===amt&&(old.date||old.from)===dt)?old:{amount:r2((old?+old.amount||0:0)+amt),date:dt,from:(old?(old.from||old.date||dt):dt)}):null;const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c){const{id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkjer:val});c.dkjer=val}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkjer:val,ts:Date.now()});try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');if(val)o[n]=val;else delete o[n];localStorage.setItem('dkjer',JSON.stringify(o))}catch(e){}}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
