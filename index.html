@@ -1016,15 +1016,15 @@ async function dkBakiSet(n,d,v){try{const o=JSON.parse(localStorage.getItem('dkb
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.pkbaki'))ev.stopPropagation()},true);
 /* সাময়িক হাতে বসানো জের: ২২-১২-২০২৬ ইয়াছিনের কথায় শুধু দৈনিক খাতার শিটে জমা নেওয়ার নিচে; তিনি বললে DK_JER_MANUAL=false করলেই ঘর ও যোগ সরে আগের জায়গায় ফিরবে (সেভ করা অঙ্ক মোছা হবে না) */
 const DK_JER_MANUAL=true;
-function dkJerGet(n){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c&&c.dkjer&&c.dkjer.amount!=null)return c.dkjer;try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');return o[n]||null}catch(e){return null}}
+function dkJerGet(n){const c=S.contacts.find(x=>x.type==='customer'&&x.name===n&&x.dkjer&&x.dkjer.amount!=null);if(c)return c.dkjer;try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');return o[n]||null}catch(e){return null}}
 function dkMj(n,d){if(!DK_JER_MANUAL)return{mj:0,mjd:'',from:''};const j=dkJerGet(n);if(!j||!(+j.amount>0))return{mj:0,mjd:'',from:''};const start=j.from||j.date||'',from=j.date||start;if(start&&d<start)return{mj:0,mjd:'',from};
-  /* ২৪-১২-২০২৬: হাতে বসানো জেরের পরের জমা বাদ দিয়ে বাকিটাই জের হবে (মুন্না: জের ১২,৭২৭ − জমা ৮,০৪০ = ৪,৬৮৭)। ১৮-১২-এর আগের জমা dkPage-এর জেরে ঢোকে না বলে এখানে বাদ যাবে; ১৮-১২ থেকে জমা dkPage-এই বাদ যায়, দ্বিগুণ হবে না। আজকের জমা আজকের লাইনেই বাদ যাবে। */
-  let paid=0;const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid)),inWin=x=>x&&x>=start&&x<d&&(!cut||x<cut);
+  /* ২৪-১২-২০২৬: হাতে বসানো জেরের তারিখ থেকে জমা বাদ দিয়ে বাকিটাই জের হবে (মুন্না: জের ১২,৭২৭ − জমা ৮,০৪০ = ৪,৬৮৭); জেরের তারিখের আগের জমা বাদ যাবে না, ওটা অঙ্ক বসানোর সময়ই ধরা ছিল (২৪-১২-২০২৬ মনি পুড়োপাড়ার হাতে জের ৫১,৮৬৩ এভাবে হারিয়ে গিয়েছিল)। ১৮-১২-এর আগের জমা dkPage-এর জেরে ঢোকে না বলে এখানে বাদ যাবে; ১৮-১২ থেকে জমা dkPage-এই বাদ যায়, দ্বিগুণ হবে না। আজকের জমা আজকের লাইনেই বাদ যাবে। */
+  let paid=0;const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid)),inWin=x=>x&&x>=from&&x<d&&(!cut||x<cut);
   for(const e of S.entries)if(e.customer===n&&e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'&&inWin(e.date||''))paid=r2(paid+eff(e));
   for(const m of S.memos)if(m.customer===n&&!m.nodk&&!led.has(m.id)&&(m.paid||0)>0&&inWin(m.date||''))paid=r2(paid+m.paid);
   for(const r of S.running)if(r.customer===n&&r.dk)for(const x of (r.pays||[]))if(inWin(x.date||''))paid=r2(paid+x.amount);
   return{mj:r2(+j.amount-paid),mjd:from,from}}
-async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* ২৩-১২-২০২৬: নতুন হাতে বসানো জের আগের জেরের সাথে যোগ হবে, বদলে যাবে না; একই অঙ্ক+তারিখ আবার বসালে দ্বিগুণ হবে না, খালি করলে সব সরবে */const val=amt>0?((old&&+old.amount===amt&&(old.date||old.from)===dt)?old:{amount:r2((old?+old.amount||0:0)+amt),date:dt,from:(old?(old.from||old.date||dt):dt)}):null;const c=S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c){const{id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkjer:val});c.dkjer=val}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkjer:val,ts:Date.now()});try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');if(val)o[n]=val;else delete o[n];localStorage.setItem('dkjer',JSON.stringify(o))}catch(e){}}
+async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* ২৩-১২-২০২৬: নতুন হাতে বসানো জের আগের জেরের সাথে যোগ হবে, বদলে যাবে না; একই অঙ্ক+তারিখ আবার বসালে দ্বিগুণ হবে না, খালি করলে সব সরবে */const val=amt>0?((old&&+old.amount===amt&&(old.date||old.from)===dt)?old:{amount:r2(Math.max(dkMj(n,'9999-12-31').mj,0)+amt),date:dt,from:dt}):null;const c=S.contacts.find(x=>x.type==='customer'&&x.name===n&&x.dkjer&&x.dkjer.amount!=null)||S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c){const{id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkjer:val});c.dkjer=val}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkjer:val,ts:Date.now()});try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');if(val)o[n]=val;else delete o[n];localStorage.setItem('dkjer',JSON.stringify(o))}catch(e){}}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
@@ -2656,7 +2656,7 @@ document.addEventListener('submit',async ev=>{
   }else if(f.id==='cf'){
     const name=$('#cn2').value.trim().replace(/\s+/g,' ');
     if(!name){fmsg('#cmsg2','নাম দিন।','err');return}
-    const old=f.dataset.id?S.contacts.find(x=>x.id===f.dataset.id):null,doc={type:f.dataset.t,name,phone:$('#cp2').value.trim(),address:$('#ca2').value.trim(),ts:Date.now()};
+    const old=f.dataset.id?S.contacts.find(x=>x.id===f.dataset.id):null,doc={...(old||{}),type:f.dataset.t,name,phone:$('#cp2').value.trim(),address:$('#ca2').value.trim(),ts:Date.now()};delete doc.id;
        if(Object.keys(st.cpend||{}).length)fmsg('#cmsg2','সংরক্ষণ হচ্ছে...','');
        for(const k of ['photo','idf','idb']){let v=old?old[k]||'':'';const pd=(st.cpend||{})[k];if(pd==='rm')v='';else if(pd&&st.assets){try{const r=await st.assets.upload(pd.blob,{type:'image/jpeg'});v=r.id}catch(e){fmsg('#cmsg2','ছবি আপলোড হয়নি।','err')}}if(v)doc[k]=v}
     try{if(f.dataset.id)await col.contacts.doc(f.dataset.id).set(doc);else await col.contacts.add(doc);closeSheet()}catch(e){fmsg('#cmsg2','সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}
