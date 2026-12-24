@@ -973,7 +973,7 @@ function dkPage(n,d){
   const tot=dkDay(n,d).total,MJ=dkMj(n,d),sale=r2(jer+MJ.mj+tot+oth);
   return {jer,jd,pay,oth,next,sale,mj:MJ.mj,mjd:MJ.mjd,mjfrom:MJ.from,net:r2(tot+oth-pay),end:r2(sale-pay)};
 }
-/* ২৩-১২-২০২৬: শুধু দৈনিক খাতার স্লিপে দুইটা জের যোগ হয়ে একটা জের, শেষ জেরের তারিখ দিয়ে; কার্ড/শিট আগের মতোই */
+/* ২৩-১২-২০২৬ স্লিপে, ২৪-১২-২০২৬ কার্ডেও: হাতে বসানো জের আর আগের জের যোগ হয়ে একটা জের, শেষ জেরের তারিখ দিয়ে; শিট/তালিকা আগের মতোই */
 const dkJerOne=P=>({amt:r2((P.jer||0)+(P.mj||0)),date:[P.jd,P.mjd].filter(Boolean).sort().pop()||''});
 function dkBlockHTML(n,d){
   const D=dkDay(n,d),P=dkPage(n,d);
@@ -1049,8 +1049,7 @@ function renderDk(){
     ${paid?`<svg class='pkxx' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><line x1='0' y1='0' x2='100' y2='100' vector-effect='non-scaling-stroke'/></svg>`:(fwd?`<svg class='pkxx blk' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><line x1='0' y1='0' x2='100' y2='100' vector-effect='non-scaling-stroke'/></svg>`:'')}
     ${(D.rows.length||P.oth)?`<div class='pkt2'><span>টাকা</span><span>${nf.format(Math.abs(r2(sale-P.jer-P.mj)))}/-</span></div>`:''}
     ${DK_BAKI_MANUAL&&(D.rows.length||P.oth)?`<div class='pkbaki'><span>বাকি</span><input type='text' inputmode='decimal' data-dkbaki='${esc(n)}' data-d='${esc(d)}' value='${esc(dkBakiGet(n,d))}' placeholder='হাতে বসান' aria-label='${esc(n)} বাকি'></div>`:''}
-    ${P.jer?`<div class='pki pkg2' ${P.jd?`data-a='dkgo' data-d='${esc(P.jd)}' data-name='${esc(n)}' role='button'`:''}><div>জের${P.jd?' ›':''}<div class='pks'>${P.jd?esc(fdate(P.jd)):''}</div></div><div>${nf.format(Math.abs(P.jer))}${P.jer<0?' অগ্রিম':''}</div></div>`:''}
-    ${P.mj?`<div class='pki pkg2' ${P.mjd?`data-a='dkgo' data-d='${esc(P.mjd)}' data-name='${esc(n)}' role='button'`:''}><div>জের${P.mjd?' ›':''}<div class='pks'>${P.mjd?esc(fdate(P.mjd)):''}</div></div><div>${nf.format(P.mj)}</div></div>`:''}
+    ${(P.jer||P.mj)?(()=>{const J=dkJerOne(P);return `<div class='pki pkg2' ${J.date?`data-a='dkgo' data-d='${esc(J.date)}' data-name='${esc(n)}' role='button'`:''}><div>জের${J.date?' ›':''}<div class='pks'>${J.date?esc(fdate(J.date)):''}</div></div><div>${nf.format(Math.abs(J.amt))}${J.amt<0?' অগ্রিম':''}</div></div>`})():''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(d))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
     ${((grand>0&&(P.pay>0||P.jer||P.mj||mb>0))||((mb>0||P.mj>0)&&P.pay>0&&grand===0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(d))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
     ${nx?`<div class='pkx red' data-a='dkgo' data-d='${esc(nx)}' data-name='${esc(n)}' role='button' style='cursor:pointer'>${esc(fdate(nx))} তারিখে গেলো ›</div>`:''}${tgOn(n,d)>0?`<div class='pkx red'>⏰ তাগাদা ${money(tgOn(n,d))}</div>`:''}</div>`};
