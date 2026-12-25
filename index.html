@@ -1001,7 +1001,7 @@ function dkBlockHTML(n,d){
     if(r.jdir==='owe'){if(r.jer&&((rd<d&&rd>=cut)||(rd===d&&(r.jerDate||rd)>=cut)))line(rd,'চালানের হিসাব',-r.jer)}
     else if(r.jer>0){const jdt=r.jerDate||rd;if(jdt&&jdt<=d&&jdt>=cut)line(jdt,'রানিং বিলের হিসাব',r.jer)}}
   if(DK_JER_MANUAL){const j=dkJerGet(n);if(j&&j.amount!=null){const inc=dkJerParts(j).filter(p=>p.date&&p.date<=d);
-    for(const p of inc)line(p.date,'হাতে বসানো হিসাব',p.amount);
+    for(const p of inc)line(p.date,'জের',p.amount);
     if(inc.length){const gross=r2(inc.reduce((a,p)=>a+(+p.amount||0),0)),start=inc.map(p=>p.date).sort()[0];
       const _pp=dkPrePays(n).filter(x=>x.date>=start&&x.date<d&&!inc.some(p=>p.date===x.date&&p.ts&&x.ts&&x.ts<p.ts));
       let paid=r2(_pp.reduce((a,x)=>a+x.amount,0)),counted=_pp;
