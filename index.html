@@ -2213,7 +2213,7 @@ async function _slipPngMake(html,w0,wide,scale){
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
 }
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-async function denBlob(blob){try{const lv=denv(),bmp=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0);const im=x.getImageData(0,0,c.width,c.height),d=im.data,COV=[0,6,10,14,16][lv],LV=[0,165,185,205,220][lv];for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++){const o=(yy*c.width+xx)*4,lu=0.299*d[o]+0.587*d[o+1]+0.114*d[o+2];const v=(lu<LV&&BAY[(yy&3)*4+(xx&3)]<COV)?0:255;d[o]=d[o+1]=d[o+2]=v}x.putImageData(im,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}catch(e){return blob}}
+async function denBlob(blob){try{const lv=denv(),bmp=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0);const im=x.getImageData(0,0,c.width,c.height),d=im.data,COV=[0,6,12,13,16][lv],LV=[0,165,192,200,220][lv];for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++){const o=(yy*c.width+xx)*4,lu=0.299*d[o]+0.587*d[o+1]+0.114*d[o+2];const v=(lu<LV&&BAY[(yy&3)*4+(xx&3)]<COV)?0:255;d[o]=d[o+1]=d[o+2]=v}x.putImageData(im,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}catch(e){return blob}}
 async function slipImgTag(){
   const blob=await denBlob(await slipPng(st.doc.html,st.w==='48mm'?384:576));
   const u=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('rd'));r.readAsDataURL(blob)});
@@ -2310,7 +2310,7 @@ async function escposFromBlob(blob,dots,thr){
   const x=c.getContext('2d',{willReadFrequently:true});
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,W,H);
   const px=x.getImageData(0,0,W,H).data,bpr=W/8;let mono=new Uint8Array(bpr*H);
-  const LV=[0,165,185,205,220][thr]||225,COV=[0,6,10,14,16][thr]||16;
+  const LV=[0,165,192,200,220][thr]||225,COV=[0,6,12,13,16][thr]||16;
   for(let y=0;y<H;y++)for(let i=0;i<W;i++){const o=(y*W+i)*4;const lu=0.299*px[o]+0.587*px[o+1]+0.114*px[o+2];if(lu<LV&&BAY[(y&3)*4+(i&3)]<COV)mono[y*bpr+(i>>3)]|=0x80>>(i&7)}
   const parts=[Uint8Array.of(0x1B,0x40)];
   for(let y=0;y<H;y+=128){const r=Math.min(128,H-y);parts.push(Uint8Array.of(0x1D,0x76,0x30,0,bpr&255,bpr>>8,r&255,r>>8),mono.subarray(y*bpr,(y+r)*bpr))}
