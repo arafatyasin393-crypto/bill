@@ -987,7 +987,7 @@ function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e
   for(const r of S.running){if(dkNameKey(r.customer)===dkNameKey(n)&&r.dk)for(const x of (r.pays||[]))if(x.amount>0)see(x.date||'')}
   return a}
 function dkBlockHTML(n,d){
-  const P=dkPage(n,d),from0=dkSlipFrom(n,d),from=from0||DK_JER_CUT||d,add1=s=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+  const P=dkPage(n,d),from0=dkSlipFrom(n,d),add1=s=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')},from=from0?(from0<d?add1(from0):from0):(DK_JER_CUT||d); /* ২৫-১২-২০২৬ মতি চানপুর: যে তারিখে টাকা জমা দিয়েছে, স্লিপে তার পরের মাল আসবে, জমার তারিখের মাল নয়; ওই তারিখ পর্যন্ত হিসাব মিটে গেলে নিচে জের আসবে না (জের=মোট−পরের মাল, মিটলে শূন্য), আংশিক জমা হলে বাকিটাই জের হয়ে কার্ডের মোটের সাথে মিলবে */
   let goods=0;const blocks=[];
   for(let x=from;x&&x<=d;x=add1(x)){const D=dkDay(n,x);goods=r2(goods+D.total);if(D.rows.length)blocks.push({x,rows:D.rows})}
   let oth=0;const cut=DK_JER_CUT||'';
