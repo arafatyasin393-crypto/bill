@@ -991,8 +991,8 @@ function dkBlockHTML(n,d){
   const P=dkPage(n,d),cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));
   const add1=s=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
   const from=dkSlipFrom(n,d),start=from?add1(from):cut;
-  const blocks=new Map(),add=(x,html,amt)=>{if(!x)return;const b=blocks.get(x)||{x,rows:[],sum:0};b.rows.push(html);b.sum=r2(b.sum+amt);blocks.set(x,b)},line=(x,name,amt)=>{if(amt)add(x,`<div class='rr'><span>${esc(name)}</span><span>${smoney(amt)}</span></div>`,amt)};
-  for(let x=start||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt)}
+  const blocks=new Map(),add=(x,html,amt,kind)=>{if(!x)return;const b=blocks.get(x)||{x,rows:[],sum:0};b.rows.push({html,amt,kind:kind||'o'});b.sum=r2(b.sum+amt);blocks.set(x,b)},line=(x,name,amt)=>{if(amt)add(x,`<div class='rr'><span>${esc(name)}</span><span>${smoney(amt)}</span></div>`,amt,['জের','জমা','চালানের হিসাব','রানিং বিলের হিসাব'].includes(name)?'c':'o')};
+  for(let x=start||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt,'g')}
   for(const e of S.entries){const ed=e.date||'';if(dkNameKey(e.customer)!==dkNameKey(n)||e.g==='k'||!dkOwnEntry(e))continue;
     if(e.type==='pay'){if(ed<d&&ed>=start)line(ed,'জমা',-eff(e))}
     else if(ed<=d&&ed>=start){if(e.mid&&(ed===d||(e.type==='sale'&&S.memos.some(m=>m.id===e.mid&&!m.nodk))))continue;line(ed,e.type==='gave'?'আমরা দিলাম':(e.note&&e.note!=='জমা'?e.note:'অন্যান্য'),sgn(e.type)*eff(e))}}
@@ -1014,7 +1014,14 @@ function dkBlockHTML(n,d){
   const resid=r2(P.sale+mb-shown);
   if(resid){const jd0=dkJerOne(P).date||from||start||d; line(jd0>d?d:jd0,'জের',resid); shown=r2(shown+resid)}
   const totAll=r2(shown),baki=r2(totAll-L);
-  const rows=[...blocks.values()].sort((a,b)=>a.x<b.x?-1:1).map(b=>`<div class='rr'><b>${esc(fdate(b.x))}</b><span></span></div>`+b.rows.join('')).join('');
+  /* ২৫-১২-২০২৬ আক্তার হায়াতপুর: ১৭ ডিসে জের ৯,৭১৪, জমা ১,০০০ আলাদা লাইনে আসছিল। ইয়াছিনের নিয়ম সব গ্রাহকের ক্ষেত্রে একটাই: জমা বাদ দিয়ে বাকি জের (৯,৭১৪−১,০০০=৮,৭১৪) স্লিপে সবার প্রথমে এক লাইনে থাকবে, তারপর তারিখ ধরে কি কি মাল তার বিল। আগে প্রতিটা ঠিক একেকটা সীমানা ধরত বলে হাতে বসানো জের আর তার জমা আলাদা থেকে যাচ্ছিল; এখন উৎস যাই হোক (হাতে জের, আগের জমা, চালান/রানিং হিসাব, বাকি মেলানো জের) সব জের-জমা লাইন শেষে এক জায়গায় নিট হয়ে প্রথমে বসবে, আলাদা পুরনো জমার লাইন থাকবে না। মোট বদলায় না—শুধু লাইনগুলো যোগ হয়ে এক হয়। আজকের জমা আগের মতোই নিচে জমা/বাকি লাইনে। */
+  const sorted=[...blocks.values()].sort((a,b)=>a.x<b.x?-1:1);let carry=0,carryDate='';
+  for(const b of sorted){const cr=b.rows.filter(r=>r.kind==='c');if(cr.length&&!carryDate)carryDate=b.x;carry=r2(carry+cr.reduce((a,r)=>a+r.amt,0));b.rows=b.rows.filter(r=>r.kind!=='c')}
+  const rest=sorted.filter(b=>b.rows.length);let rows='';
+  if(carry){const jerRow=`<div class='rr'><span>জের</span><span>${smoney(carry)}</span></div>`;
+    if(rest.length&&rest[0].x===carryDate)rest[0].rows.unshift({html:jerRow,amt:carry,kind:'c'});
+    else rows=`<div class='rr'><b>${esc(fdate(carryDate||d))}</b><span></span></div>`+jerRow}
+  rows+=rest.map(b=>`<div class='rr'><b>${esc(fdate(b.x))}</b><span></span></div>`+b.rows.map(r=>r.html).join('')).join('');
   /* ২৩-১২-২০২৬: দৈনিক খাতার স্লিপে জমার লাইন থাকবে—জমা না হলে ফাঁকা, হলে অঙ্ক বসবে; জমার নিচে বাকির লাইন থাকবে—জমা না হলে ফাঁকা, হলে বাকি (মোট−জমা), পুরো জমা হলে পরিশোধ; ধন্যবাদ থাকবে না */
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(d))}</b></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rl'></div>${rows}<div class='rl'></div><div class='rr'><span>মোট টাকা</span><b>${smoney(totAll)}</b></div>${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:`<div class='rr'><span>জমা</span><span></span></div>`}${L>0?(baki>0?`<div class='rr'><b>বাকি</b><b>${money(baki)}</b></div>`:baki<0?`<div class='rr'><b>অগ্রিম</b><b>${money(-baki)}</b></div>`:`<div class='rr'><b>পরিশোধ</b><b>${money(totAll)}</b></div>`):`<div class='rr'><b>বাকি</b><span></span></div>`}</div>`;
 }
