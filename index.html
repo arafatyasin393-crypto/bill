@@ -1009,7 +1009,11 @@ function dkBlockHTML(n,d){
       if(gross>0&&paid>=gross&&_pp.length&&_pp.every(x=>inc.some(p=>p.date===x.date))&&!_pp.some(x=>inc.some(p=>p.date===x.date&&p.ts&&x.ts&&x.ts>p.ts)))counted=_pp.filter(x=>!inc.some(p=>p.date===x.date));
       for(const x of counted)line(x.date,'জমা',-x.amount)}}}
   const D=dkDay(n,d),L=P.pay,mb=dkMb(n,d,D,P);
-  const shown=r2([...blocks.values()].reduce((a,b)=>a+b.sum,0)),totAll=r2(shown+mb),baki=r2(totAll-L); /* স্লিপের মোট = শেষ জমার পরের দেখানো হিসাবেরই যোগফল */
+  /* ২৫-১২-২০২৬ রেজাউল মুক্তরপুর: কার্ডে জের ৭২,৩২৯ + টাকা ৩,৬৭৫ = মোট ৭৬,০০৪, কিন্তু স্লিপে শুধু ৩,৬৭৫ এসেছিল—শেষ জমার সীমানার আগের বাকি জের হারিয়ে যাচ্ছিল। নিয়ম এখন সব ক্ষেত্রে: জমার আগের মিটে যাওয়া হিসাব স্লিপে আসবে না, কিন্তু বাকি থাকলে আগের মাল না এনে শুধু ওই বাকি 'জের' এক লাইনে আসবে, যাতে স্লিপের মোট সবসময় কার্ডের মোটের সাথে মেলে, জের/বাকি কখনো হারাবে না। */
+  let shown=r2([...blocks.values()].reduce((a,b)=>a+b.sum,0));
+  const resid=r2(P.sale+mb-shown);
+  if(resid){const jd0=dkJerOne(P).date||from||start||d; line(jd0>d?d:jd0,'জের',resid); shown=r2(shown+resid)}
+  const totAll=r2(shown),baki=r2(totAll-L);
   const rows=[...blocks.values()].sort((a,b)=>a.x<b.x?-1:1).map(b=>`<div class='rr'><b>${esc(fdate(b.x))}</b><span></span></div>`+b.rows.join('')).join('');
   /* ২৩-১২-২০২৬: দৈনিক খাতার স্লিপে জমার লাইন থাকবে—জমা না হলে ফাঁকা, হলে অঙ্ক বসবে; জমার নিচে বাকির লাইন থাকবে—জমা না হলে ফাঁকা, হলে বাকি (মোট−জমা), পুরো জমা হলে পরিশোধ; ধন্যবাদ থাকবে না */
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(d))}</b></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rl'></div>${rows}<div class='rl'></div><div class='rr'><span>মোট টাকা</span><b>${smoney(totAll)}</b></div>${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:`<div class='rr'><span>জমা</span><span></span></div>`}${L>0?(baki>0?`<div class='rr'><b>বাকি</b><b>${money(baki)}</b></div>`:baki<0?`<div class='rr'><b>অগ্রিম</b><b>${money(-baki)}</b></div>`:`<div class='rr'><b>পরিশোধ</b><b>${money(totAll)}</b></div>`):`<div class='rr'><b>বাকি</b><span></span></div>`}</div>`;
