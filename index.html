@@ -981,7 +981,7 @@ function dkPage(n,d){const _ck='page|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))r
 const dkJerOne=P=>({amt:r2((P.jer||0)+(P.mj||0)),date:[P.jd,P.mjd].filter(Boolean).sort().pop()||''});
 /* ২৫-১২-২০২৬ ইয়াছিন: দৈনিক খাতায় টাকা জমা দেওয়ার পর থেকে যতদিন মাল নেবে, স্লিপে সব দিনের মাল একসাথে (তারিখ ধরে) হবে।
    শেষ জমার তারিখ থেকে স্লিপের তারিখ পর্যন্ত মাল দেখাবে; জের = ওই জমার পর বাকি থাকা আগের টাকা, তাই মোট/বাকি আগের হিসাবেই মিলবে, দ্বিগুণ যোগ হবে না। শুধু স্লিপ বদলালো, কার্ড/শিট আগের মতোই। */
-function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));let a='';const see=x=>{if(x&&x<d&&(!cut||x>=cut)&&x>a)a=x}; /* আজকের জমা স্লিপের নিচে যাবে, সীমানা হবে আগের শেষ জমা */
+function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));let a='';const norm=x=>{x=String(x||'').trim();const m=x.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):x.slice(0,10)};const see=x0=>{const x=norm(x0);if(x&&x<d&&(!cut||x>=cut)&&x>a)a=x}; /* আজকের জমা স্লিপের নিচে যাবে, সীমানা হবে আগের শেষ জমা। ২৫-১২-২০২৬: ১,২০০ জমার আগের হিসাব আবার এসেছিল—তারিখের বানান ভিন্ন হলেও (২১/১২/২০২৬) সীমানা ধরবে */
   for(const e of S.entries){if(dkNameKey(e.customer)===dkNameKey(n)&&e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'&&eff(e)>0)see(e.date||'')}
   for(const m of S.memos){if(dkNameKey(m.customer)===dkNameKey(n)&&!m.nodk&&!led.has(m.id)&&(m.paid||0)>0)see(m.paidDate||m.date||'')}
   for(const r of S.running){if(dkNameKey(r.customer)===dkNameKey(n)&&r.dk)for(const x of (r.pays||[]))if(x.amount>0)see(x.date||'')}
