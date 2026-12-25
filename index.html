@@ -1994,10 +1994,8 @@ function cartSheet(){
 `;
 }
 function autoJer(){
-  if((st.cart||[]).some(c=>{const p=prod(c.pid);return p&&isAger(p.name)})){if(st.jerAuto){st.jer='';st.jerd='';st.jerAuto=false;const a0=$('#jer'),b0=$('#jerd');if(a0)a0.value='';if(b0)b0.value=''}return} /* আগের পাওনা থাকলে বাকি খাতা থেকে জের নিজে বসবে না */
-  const n=st.cust.trim().replace(/\s+/g,' '),g=n&&groups().find(x=>x.name===n);
-  if(st.jerAuto&&st.jerFor!==n){st.jer='';st.jerd='';st.jerAuto=false;const a0=$('#jer'),b0=$('#jerd');if(a0)a0.value='';if(b0)b0.value=''}
-  if(g&&g.due!==0&&!st.jer){st.jerAuto=true;st.jerFor=n;st.jer=String(Math.abs(g.due));st.jdir=g.due>0?'get':'owe';st.jerd=g.last||'';const a=$('#jer'),b=$('#jerd');if(a)a.value=st.jer;if(b)b.value=st.jerd;const r=document.querySelector(`input[name=jd][value=${st.jdir}]`);if(r)r.checked=true;updSum()}
+  /* ২৫-১২-২০২৬ বজলু সলুয়া: বাকি খাতার পুরনো জের বিক্রির শিটে নিজে থেকে জেরের ঘরে বসবে না—বসলে মোট উল্টে 'বিল পরিশোধ' দেখিয়ে দৈনিক খাতায় যোগ আটকে যাচ্ছিল (বেগুন ২,১৭৫, পুরনো জের ৯,৬৬২)। দৈনিক খাতার জের কার্ডেই নিজে হিসাব হয়, বাকি খাতার হিসাব সেখানে আসবে না। হাতে জের লিখলে আগের মতোই থাকবে। */
+  if(st.jerAuto){st.jer='';st.jerd='';st.jdir='get';st.jerAuto=false;st.jerFor='';const a0=$('#jer'),b0=$('#jerd');if(a0)a0.value='';if(b0)b0.value='';updSum()}
 }
 function openCart(){autoJer();openSheet(cartSheet());updSum();setTimeout(()=>{const f=document.querySelector('.sh .cl input[data-i]');if(f)f.focus({preventScroll:true})},120)}
 function updSum(){
@@ -2022,9 +2020,10 @@ function buildRec(noName){
 }
 function makeSlip(){const r=buildRec();if(r)showSlip(r,false)}
 async function addKhata(){
+  if(st.jerAuto){st.jer='';st.jerd='';st.jdir='get';st.jerAuto=false;st.jerFor=''} /* নিজে বসা পুরনো জের দৈনিক খাতার বিলে ধরা হবে না */
   const r=buildRec();if(!r)return;
   if(r.customer==='নগদ গ্রাহক'){const e=$('#cmsg');e.textContent='দৈনিক খাতায় যোগ করতে গ্রাহকের নাম দিন।';e.className='msg err';return}
-  if(r.nodk){const e=$('#cmsg');e.textContent='বিল পরিশোধ হয়ে গেছে, তাই দৈনিক খাতায় যাবে না।';e.className='msg err';return}
+  r.nodk=false; /* ২৫-১২-২০২৬: ➜ চাপা মানেই দৈনিক খাতায় যোগ—জমা পুরো হলেও 'বিল পরিশোধ' দেখিয়ে আটকাবে না, কার্ড পরিশোধ হয়ে নিচে থাকবে */
   st.draft=r;await saveMemo({khata:true});
 }
 function printNow(){
