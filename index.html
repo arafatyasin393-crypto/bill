@@ -981,35 +981,35 @@ function dkPage(n,d){const _ck='page|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))r
 const dkJerOne=P=>({amt:r2((P.jer||0)+(P.mj||0)),date:[P.jd,P.mjd].filter(Boolean).sort().pop()||''});
 /* ২৫-১২-২০২৬ ইয়াছিন: দৈনিক খাতায় টাকা জমা দেওয়ার পর থেকে যতদিন মাল নেবে, স্লিপে সব দিনের মাল একসাথে (তারিখ ধরে) হবে।
    শেষ জমার তারিখ থেকে স্লিপের তারিখ পর্যন্ত মাল দেখাবে; জের = ওই জমার পর বাকি থাকা আগের টাকা, তাই মোট/বাকি আগের হিসাবেই মিলবে, দ্বিগুণ যোগ হবে না। শুধু স্লিপ বদলালো, কার্ড/শিট আগের মতোই। */
-function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));let a='';const see=x=>{if(x&&x<=d&&(!cut||x>=cut)&&x>a)a=x};
+function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));let a='';const see=x=>{if(x&&x<d&&(!cut||x>=cut)&&x>a)a=x}; /* আজকের জমা স্লিপের নিচে যাবে, সীমানা হবে আগের শেষ জমা */
   for(const e of S.entries){if(dkNameKey(e.customer)===dkNameKey(n)&&e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'&&eff(e)>0)see(e.date||'')}
   for(const m of S.memos){if(dkNameKey(m.customer)===dkNameKey(n)&&!m.nodk&&!led.has(m.id)&&(m.paid||0)>0)see(m.paidDate||m.date||'')}
   for(const r of S.running){if(dkNameKey(r.customer)===dkNameKey(n)&&r.dk)for(const x of (r.pays||[]))if(x.amount>0)see(x.date||'')}
   return a}
 function dkBlockHTML(n,d){
-  /* ২৫-১২-২০২৬ ইয়াছিন: আবার জের কেন—সব হিসাব স্লিপে দেখাও। জের লাইন থাকবে না; জেরের ভেতরের সব মাল, জমা আর হাতে বসানো হিসাব তারিখ ধরে আলাদা লাইনে আসবে, যোগফল কার্ডের মোটের সাথেই মিলবে। শুধু স্লিপ বদলালো, কার্ড/শিট/হিসাবের অঙ্ক আগের মতোই। */
+  /* ২৫-১২-২০২৬ ইয়াছিন: জমা দেওয়ার আগের হিসাব স্লিপে আসবে না—শেষ জমার পর থেকে যতদিন মাল নেবে শুধু সেই হিসাবই তারিখ ধরে আসবে, আগের মাল/জের নয়। জমা না থাকলে আগের সব হিসাবই আসবে (হাতে বসানো অঙ্ক 'জের' লিখে)। শুধু স্লিপ বদলালো, কার্ড/শিটের হিসাব আগের মতোই। */
   const P=dkPage(n,d),cut=DK_JER_CUT||'',led=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));
   const add1=s=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+  const from=dkSlipFrom(n,d),start=from?add1(from):cut;
   const blocks=new Map(),add=(x,html,amt)=>{if(!x)return;const b=blocks.get(x)||{x,rows:[],sum:0};b.rows.push(html);b.sum=r2(b.sum+amt);blocks.set(x,b)},line=(x,name,amt)=>{if(amt)add(x,`<div class='rr'><span>${esc(name)}</span><span>${smoney(amt)}</span></div>`,amt)};
-  for(let x=cut||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt)}
+  for(let x=start||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt)}
   for(const e of S.entries){const ed=e.date||'';if(dkNameKey(e.customer)!==dkNameKey(n)||e.g==='k'||!dkOwnEntry(e))continue;
-    if(e.type==='pay'){if(ed<d&&ed>=cut)line(ed,'জমা',-eff(e))}
-    else if(ed<=d&&ed>=cut){if(e.mid&&(ed===d||(e.type==='sale'&&S.memos.some(m=>m.id===e.mid&&!m.nodk))))continue;line(ed,e.type==='gave'?'আমরা দিলাম':(e.note&&e.note!=='জমা'?e.note:'অন্যান্য'),sgn(e.type)*eff(e))}}
-  for(const m of S.memos){if(dkNameKey(m.customer)!==dkNameKey(n)||m.nodk||led.has(m.id)||!(m.paid>0))continue;const pd=m.paidDate||m.date||'';if(pd<d&&pd>=cut)line(pd,'জমা',-m.paid)}
+    if(e.type==='pay'){if(ed<d&&ed>=start)line(ed,'জমা',-eff(e))}
+    else if(ed<=d&&ed>=start){if(e.mid&&(ed===d||(e.type==='sale'&&S.memos.some(m=>m.id===e.mid&&!m.nodk))))continue;line(ed,e.type==='gave'?'আমরা দিলাম':(e.note&&e.note!=='জমা'?e.note:'অন্যান্য'),sgn(e.type)*eff(e))}}
+  for(const m of S.memos){if(dkNameKey(m.customer)!==dkNameKey(n)||m.nodk||led.has(m.id)||!(m.paid>0))continue;const pd=m.paidDate||m.date||'';if(pd<d&&pd>=start)line(pd,'জমা',-m.paid)}
   for(const r of S.running){if(dkNameKey(r.customer)!==dkNameKey(n)||!r.dk)continue;const rd=r.date||'';
-    for(const x of (r.pays||[]))if(x.date<d&&x.date>=cut)line(x.date,'জমা',-x.amount);
-    if(r.jdir==='owe'){if(r.jer&&((rd<d&&rd>=cut)||(rd===d&&(r.jerDate||rd)>=cut)))line(rd,'চালানের হিসাব',-r.jer)}
-    else if(r.jer>0){const jdt=r.jerDate||rd;if(jdt&&jdt<=d&&jdt>=cut)line(jdt,'রানিং বিলের হিসাব',r.jer)}}
-  if(DK_JER_MANUAL){const j=dkJerGet(n);if(j&&j.amount!=null){const inc=dkJerParts(j).filter(p=>p.date&&p.date<=d);
+    for(const x of (r.pays||[]))if(x.date<d&&x.date>=start)line(x.date,'জমা',-x.amount);
+    if(r.jdir==='owe'){if(r.jer&&((rd<d&&rd>=start)||(rd===d&&(r.jerDate||rd)>=start)))line(rd,'চালানের হিসাব',-r.jer)}
+    else if(r.jer>0){const jdt=r.jerDate||rd;if(jdt&&jdt<=d&&jdt>=start)line(jdt,'রানিং বিলের হিসাব',r.jer)}}
+  if(DK_JER_MANUAL){const j=dkJerGet(n);if(j&&j.amount!=null){const inc=dkJerParts(j).filter(p=>p.date&&p.date<=d&&p.date>=(from?start:'')); /* জমা না থাকলে ১৮ তারিখের আগের হাতে বসানো জেরও আসবে */
     for(const p of inc)line(p.date,'জের',p.amount);
     if(inc.length){const gross=r2(inc.reduce((a,p)=>a+(+p.amount||0),0)),start=inc.map(p=>p.date).sort()[0];
       const _pp=dkPrePays(n).filter(x=>x.date>=start&&x.date<d&&!inc.some(p=>p.date===x.date&&p.ts&&x.ts&&x.ts<p.ts));
       let paid=r2(_pp.reduce((a,x)=>a+x.amount,0)),counted=_pp;
       if(gross>0&&paid>=gross&&_pp.length&&_pp.every(x=>inc.some(p=>p.date===x.date))&&!_pp.some(x=>inc.some(p=>p.date===x.date&&p.ts&&x.ts&&x.ts>p.ts)))counted=_pp.filter(x=>!inc.some(p=>p.date===x.date));
       for(const x of counted)line(x.date,'জমা',-x.amount)}}}
-  const D=dkDay(n,d),L=P.pay,mb=dkMb(n,d,D,P),totAll=r2(P.sale+mb),baki=r2(totAll-L);
-  const shown=r2([...blocks.values()].reduce((a,b)=>a+b.sum,0)),diff=r2(totAll-shown);
-  if(diff)line(d,'হিসাব',diff); /* পুরনো কোনো লাইন উপরে না এলে যোগফল যেন কার্ডের মোটের সাথেই মেলে */
+  const D=dkDay(n,d),L=P.pay,mb=dkMb(n,d,D,P);
+  const shown=r2([...blocks.values()].reduce((a,b)=>a+b.sum,0)),totAll=r2(shown+mb),baki=r2(totAll-L); /* স্লিপের মোট = শেষ জমার পরের দেখানো হিসাবেরই যোগফল */
   const rows=[...blocks.values()].sort((a,b)=>a.x<b.x?-1:1).map(b=>`<div class='rr'><b>${esc(fdate(b.x))}</b><span></span></div>`+b.rows.join('')).join('');
   /* ২৩-১২-২০২৬: দৈনিক খাতার স্লিপে জমার লাইন থাকবে—জমা না হলে ফাঁকা, হলে অঙ্ক বসবে; জমার নিচে বাকির লাইন থাকবে—জমা না হলে ফাঁকা, হলে বাকি (মোট−জমা), পুরো জমা হলে পরিশোধ; ধন্যবাদ থাকবে না */
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(d))}</b></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>গ্রাহক: <b>${esc(n)}</b></div><div class='rl'></div>${rows}<div class='rl'></div><div class='rr'><span>মোট টাকা</span><b>${smoney(totAll)}</b></div>${L?`<div class='rr'><span>জমা (${esc(fdate(d))})</span><span>− ${money(L)}</span></div>`:`<div class='rr'><span>জমা</span><span></span></div>`}${L>0?(baki>0?`<div class='rr'><b>বাকি</b><b>${money(baki)}</b></div>`:baki<0?`<div class='rr'><b>অগ্রিম</b><b>${money(-baki)}</b></div>`:`<div class='rr'><b>পরিশোধ</b><b>${money(totAll)}</b></div>`):`<div class='rr'><b>বাকি</b><span></span></div>`}</div>`;
