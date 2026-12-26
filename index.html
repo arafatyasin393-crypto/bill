@@ -773,7 +773,7 @@ const st={tab:'pos',canWrite:false,cat:'all',q:'',iq:'',cq:'',cart:[],openC:null
 const col={};
 let arotRef=null,alertRef=null;
 
-const prod=id=>S.products.find(p=>p.id===id);
+const prod=id=>S.products.find(p=>p.id===id); const isLabFare=n=>['লেবার','ভাড়া','লেবার/ভাড়া'].includes(String(n||'').trim()); /* ২৬-১২-২০২৬ রিপন চালান: নতুন আলু ২২৪ কেজি×২৯=৬,৪৯৬, লেবার ৪ বস্তা×১০=৪০ যোগ হয়ে মোট ৬,৫৩৬ হয়েছিল—আসলে লেবার বাদ গিয়ে ৬,৪৫৬ হবে। নিয়ম সব জায়গায় একটাই: চালান/আমরা দেব হিসাবে লেবার-ভাড়া মালের টাইল থেকে বাছলেও বিয়োগ, আলাদা ঘরে লিখলেও বিয়োগ, দুইবার নয়; বিক্রি/তারিখ সহ বিল/আমরা পাব হিসাবে আগের মতোই যোগ। আগে সেভ করা চালানেও হিসাবের সময় এই নিয়মে অঙ্ক ঠিক দেখাবে। */ const lineAmt=(l,owe)=>{let b=r2((l.qty||0)*(l.rate||0));if(owe&&isLabFare(l.name)&&b>0)b=-b;return r2(b+(owe?-1:1)*(l.labor||0))}; const goodsAmt=(l,owe)=>lineAmt({...l,labor:0},owe); const memoOwe=m=>!!m&&m.mode==='owe'; const memoTotal=m=>(m.items&&m.items.length)?r2(m.items.reduce((a,i)=>a+lineAmt(i,memoOwe(m)),0)):(m.total||0); const memoDue=m=>{if(!('jer' in m))return m.due||0;const t=memoTotal(m);return memoOwe(m)?r2(-((m.jer||0)+t-(m.paid||0))):r2((m.jdir==='owe'?-1:1)*(m.jer||0)+t-(m.paid||0)+(m.gave||0))}; const cartOwe=()=>{if(st.chal||st.rbOwe)return true;const t=st.rbTarget&&S.running.find(x=>x.id===st.rbTarget);return !!(t&&t.jdir==='owe')}; const cartLineAmt=c=>{const p=prod(c.pid);return lineAmt({name:p?p.name:'',qty:c.qty,rate:c.rate},cartOwe())};
 function bal(){const m={};for(const e of S.moves)m[e.pid]=(m[e.pid]||0)+(e.dir==='in'?e.qty:-e.qty);return m}
 const hueOf=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))%360;return h};
 function pimg(p,sm){return `<span class='im${sm?' sm':''}' style='--h:${hueOf(p.name)}'>${(p.photo&&imgUrl(p.photo))?`<img src='${esc(imgUrl(p.photo))}' alt=''>`:`<i class='em'>${esc(p.emoji||emo(p.name))}</i>`}</span>`}
@@ -811,7 +811,7 @@ function closeSheet(){
   st.chEditId=null;
   if(st.chal&&!st.chSaved)st.chDraft=(st.cart&&st.cart.length)?{cart:st.cart.map(c=>({...c})),f:fieldsOf(['chd','chn','chp','chl','chf','chj','chjd','chpa','chpd'])}:null;
   if(st.dbl&&!st.dSaved)st.dDraft=(st.cart&&st.cart.length)?{cart:st.cart.map(c=>({...c})),f:fieldsOf(['dbn','dbp','dbj','dbjd','dpa','dpd'])}:null;
-  st.chSaved=null;st.dSaved=null;st.chal=false;st.dbl=false;st.dated=false;st.qNew=false;st.dkp=null;st.dkIE=null;bkStash();st.rbReturn='';st.rbPend=null;if(st.rbStash){if(st.rbid){(st.rbCarts||(st.rbCarts={}))[st.rbid]=st.cart.filter(c=>c&&prod(c.pid));if(st.rbid===st.qBill){st.qsel=st.cart.filter(c=>c&&prod(c.pid)).map(c=>c.pid);setTimeout(renderRb,0)}}st.cart=st.rbStash;st.rbStash=null;setTimeout(()=>{renderPos();renderCartBar()},0)}$('#ov').hidden=true;$('#shc').innerHTML='';document.body.style.overflow='';st.arm=null;try{renderRb();renderCartBar()}catch(e){}st.pend=null;st.cur=null;st.sp=null;st.rbid=null}
+  st.chSaved=null;st.dSaved=null;st.rbOwe=false;st.chal=false;st.dbl=false;st.dated=false;st.qNew=false;st.dkp=null;st.dkIE=null;bkStash();st.rbReturn='';st.rbPend=null;if(st.rbStash){if(st.rbid){(st.rbCarts||(st.rbCarts={}))[st.rbid]=st.cart.filter(c=>c&&prod(c.pid));if(st.rbid===st.qBill){st.qsel=st.cart.filter(c=>c&&prod(c.pid)).map(c=>c.pid);setTimeout(renderRb,0)}}st.cart=st.rbStash;st.rbStash=null;setTimeout(()=>{renderPos();renderCartBar()},0)}$('#ov').hidden=true;$('#shc').innerHTML='';document.body.style.overflow='';st.arm=null;try{renderRb();renderCartBar()}catch(e){}st.pend=null;st.cur=null;st.sp=null;st.rbid=null}
 const head=t=>`<div class='sh-h'><b>${t}</b><button type='button' class='x' data-a='close' aria-label='বন্ধ করুন'>✕</button></div>`;
 
 /* ---------- render ---------- */
@@ -942,14 +942,14 @@ function renderRb(){
 }
 /* ---------- প্রধান মালের ঘর, দৈনিক খাতা ---------- */
 const KEYI=['আলু','পেঁয়াজ','রসুন','আদা','শুকনো মরিচ','লেবার'];
-function todayOf(){const o={},d=today();for(const m of S.memos){if(m.date!==d)continue;for(const i of (m.items||[])){const r=o[i.pid]||(o[i.pid]={bag:0,kg:0,q:0,tk:0}),p=prod(i.pid),pt=p?mvParts({qty:i.qty},p):{bag:0,kg:i.qty,q:0};r.bag+=pt.bag;r.kg+=pt.kg;r.q+=pt.q;r.tk=r2(r.tk+i.qty*i.rate)}}return o}
+function todayOf(){const o={},d=today();for(const m of S.memos){if(m.date!==d||memoOwe(m))continue;for(const i of (m.items||[])){const r=o[i.pid]||(o[i.pid]={bag:0,kg:0,q:0,tk:0}),p=prod(i.pid),pt=p?mvParts({qty:i.qty},p):{bag:0,kg:i.qty,q:0};r.bag+=pt.bag;r.kg+=pt.kg;r.q+=pt.q;r.tk=r2(r.tk+i.qty*i.rate)}}return o}
 const tdyHTML=(p,T)=>{const x=T[p.id]||{bag:0,kg:0,q:0,tk:0};return `<span class='tdy'>আজ ${esc(bkTxt(p,x))} · ${money(x.tk)}</span>`};
 const isDaily=n=>!!n&&S.contacts.some(c=>c.type==='customer'&&c.daily&&c.name===n);
-function dkTile(){const d=today(),list=S.contacts.filter(c=>c.type==='customer'&&c.daily),tk=r2(list.reduce((a,c)=>a+S.memos.filter(m=>m.date===d&&m.customer===c.name).reduce((s,m)=>s+(m.total||0),0),0));return `<button type='button' class='pc' style='--h:150' data-a='dkopen'><span class='im' style='--h:150'><i class='em'>📒</i></span><b>দৈনিক খাতা</b><span class='mu'>${nf.format(list.length)} জন</span><span class='tdy'>আজ ${money(tk)}</span>${st.staleKeys&&[...st.staleKeys].some(k=>k.startsWith('dk:'))?"<span class='stale'>🔔 ৭ দিন আপডেট নেই</span>":''}</button>`}
+function dkTile(){const d=today(),list=S.contacts.filter(c=>c.type==='customer'&&c.daily),tk=r2(list.reduce((a,c)=>a+S.memos.filter(m=>m.date===d&&m.customer===c.name).reduce((s,m)=>s+memoTotal(m),0),0));return `<button type='button' class='pc' style='--h:150' data-a='dkopen'><span class='im' style='--h:150'><i class='em'>📒</i></span><b>দৈনিক খাতা</b><span class='mu'>${nf.format(list.length)} জন</span><span class='tdy'>আজ ${money(tk)}</span>${st.staleKeys&&[...st.staleKeys].some(k=>k.startsWith('dk:'))?"<span class='stale'>🔔 ৭ দিন আপডেট নেই</span>":''}</button>`}
 function dkDay(name,d){const _ck='day|'+dkNameKey(name)+'|'+d;if(_dkCache.has(_ck))return _dkCache.get(_ck);
   const rows=[];let total=0;
-  for(const m of S.memos){if(dkNameKey(m.customer)!==dkNameKey(name)||m.nodk)continue;const its=m.items||[];for(let k=0;k<its.length;k++){const i=its[k];if((i.date||m.date)!==d)continue;const amt=r2(i.qty*i.rate);total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:m.id,ix:k})}}
-  for(const r of S.running){if(dkNameKey(r.customer)!==dkNameKey(name)||!r.dk)continue;for(const i of (r.lines||[])){if((i.date||r.date)!==d)continue;const amt=r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0));total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:'',ix:0})}
+  for(const m of S.memos){if(dkNameKey(m.customer)!==dkNameKey(name)||m.nodk)continue;const its=m.items||[];for(let k=0;k<its.length;k++){const i=its[k];if((i.date||m.date)!==d)continue;const amt=lineAmt(i,memoOwe(m));total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:m.id,ix:k})}}
+  for(const r of S.running){if(dkNameKey(r.customer)!==dkNameKey(name)||!r.dk)continue;for(const i of (r.lines||[])){if((i.date||r.date)!==d)continue;const amt=lineAmt(i,r.jdir==='owe');total=r2(total+amt);rows.push({name:i.name,q:i.unit?qtyTxt(i.unit,i.qty,pbOf(i)):'',rate:i.rate,amt,mid:'',ix:0})}
     if(r.jdir==='owe'&&(r.date||'')===d){if(r.lab>0){total=r2(total-r.lab);rows.push({name:'লেবার',q:'',rate:0,amt:-r.lab,mid:'',ix:0})}if(r.fare>0){total=r2(total-r.fare);rows.push({name:'ভাড়া',q:'',rate:0,amt:-r.fare,mid:'',ix:0})}}}
   const _r={rows,total};_dkCache.set(_ck,_r);return _r;
 }
@@ -967,10 +967,10 @@ function dkPage(n,d){const _ck='page|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))r
     else if(ed===d){if(e.type==='pay')pay=r2(pay+eff(e));else if(!e.mid&&ed>=cut)oth=r2(oth+v)}
     else if(!next||ed<next)next=ed}
   for(const m of S.memos){if(dkNameKey(m.customer)!==dkNameKey(n)||m.nodk||led.has(m.id))continue;
-    for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
+    for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){if(!cut||id>=cut){jer=r2(jer+lineAmt(i,memoOwe(m)));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
     if((m.paid||0)>0){const pd=m.paidDate||m.date||'';if(pd===d)pay=r2(pay+m.paid);else if(pd&&pd<d&&(!cut||pd>=cut)){jer=r2(jer-m.paid);if(pd>jd)jd=pd}else if(pd>d&&(!next||pd<next))next=pd}}
   for(const r of S.running){if(dkNameKey(r.customer)!==dkNameKey(n)||!r.dk)continue;const rd=r.date||'';
-    for(const i of (r.lines||[])){const id=i.date||rd;if(id&&id<d){if(!cut||id>=cut){jer=r2(jer+r2(i.qty*i.rate+(i.labor?((r.jdir==='owe'?-1:1)*i.labor):0)));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
+    for(const i of (r.lines||[])){const id=i.date||rd;if(id&&id<d){if(!cut||id>=cut){jer=r2(jer+lineAmt(i,r.jdir==='owe'));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
     if(r.jdir==='owe'){if(rd<d){if(!cut||rd>=cut){jer=r2(jer-(r.lab||0)-(r.fare||0)-(r.jer||0));if(rd>jd)jd=rd}}else if(rd===d&&(r.jerDate||rd)>=cut)oth=r2(oth-(r.jer||0))}
     else if(r.jer>0){const jdt=r.jerDate||rd;if(jdt&&jdt<=d&&(!cut||jdt>=cut)){jer=r2(jer+r.jer);if(jdt&&jdt>jd)jd=jdt}}
     for(const x of (r.pays||[])){if(x.date===d)pay=r2(pay+x.amount);else if((x.date||'')&&x.date<d&&(!cut||x.date>=cut))jer=r2(jer-x.amount)}}
@@ -992,7 +992,7 @@ function dkBlockHTML(n,d){
   const add1=s=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
   const from=dkSlipFrom(n,d),start=from?add1(from):cut;
   const blocks=new Map(),add=(x,html,amt,kind)=>{if(!x)return;const b=blocks.get(x)||{x,rows:[],sum:0};b.rows.push({html,amt,kind:kind||'o'});b.sum=r2(b.sum+amt);blocks.set(x,b)},line=(x,name,amt)=>{if(amt)add(x,`<div class='rr'><span>${esc(name)}</span><span>${smoney(amt)}</span></div>`,amt,['জের','জমা','চালানের হিসাব','রানিং বিলের হিসাব'].includes(name)?'c':'o')};
-  for(let x=start||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${money(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt,'g')}
+  for(let x=start||d;x&&x<=d;x=add1(x)){const D=dkDay(n,x);for(const r of D.rows)add(x,`<div class='ri'><div class='rr'><span>${esc(r.name)}</span><span>${smoney(r.amt)}</span></div>${r.q?`<div>${esc(r.q)} × ${nf.format(r.rate||0)}</div>`:''}</div>`,r.amt,'g')}
   for(const e of S.entries){const ed=e.date||'';if(dkNameKey(e.customer)!==dkNameKey(n)||e.g==='k'||!dkOwnEntry(e))continue;
     if(e.type==='pay'){if(ed<d&&ed>=start)line(ed,'জমা',-eff(e))}
     else if(ed<=d&&ed>=start){if(e.mid&&(ed===d||(e.type==='sale'&&S.memos.some(m=>m.id===e.mid&&!m.nodk))))continue;line(ed,e.type==='gave'?'আমরা দিলাম':(e.note&&e.note!=='জমা'?e.note:'অন্যান্য'),sgn(e.type)*eff(e))}}
@@ -1141,7 +1141,7 @@ function dkPaySheet(n,d){
     ...S.running.filter(r=>r.customer===n&&r.dk).flatMap(r=>(r.pays||[]).filter(x=>x.date===d).map(x=>({date:d,amount:x.amount,note:'চালানের জমা',ts:x.ts||r.ts||0})))].sort((x,y)=>(x.ts||0)-(y.ts||0)); /* শিটে সব জমাই দেখাবে, শুধু এন্ট্রির জমা নয় */
   const row=(x,y,at)=>`<div class='row' ${at||''} style='justify-content:space-between;border-top:1px solid var(--ln)${at?';cursor:pointer;color:#1747ff':''}'><span>${x}</span><b>${y}</b></div>`;
   const itemRow=r=>{
-    const base=`<div class='row' style='justify-content:space-between;border-top:1px solid var(--ln)'><span>${esc(r.name)}${r.q?' '+esc(r.q)+'×'+nf.format(r.rate||0):''}</span><b>${money(r.amt)}</b></div>`;
+    const base=`<div class='row' style='justify-content:space-between;border-top:1px solid var(--ln)'><span>${esc(r.name)}${r.q?' '+esc(r.q)+'×'+nf.format(r.rate||0):''}</span><b>${smoney(r.amt)}</b></div>`;
     if(!st.canWrite||!r.mid)return base;
     const ie=st.dkIE,m=S.memos.find(x=>x.id===r.mid),it=m&&m.items&&m.items[r.ix];
     if(ie&&ie.mid===r.mid&&ie.ix===r.ix&&it){
@@ -1171,12 +1171,12 @@ async function dkItemWrite(mid,ix,patch){
   const m=S.memos.find(x=>x.id===mid);if(!m)throw new Error('memo');
   const old=(m.items||[])[ix];if(!old)throw new Error('item');
   const items=m.items.map((i,k)=>k===ix?(patch?{...i,...patch}:null):i).filter(Boolean);
-  const total=r2(items.reduce((a,i)=>a+i.qty*i.rate,0)),delta=r2(total-(m.total||0));
+  const total=r2(items.reduce((a,i)=>a+lineAmt(i,memoOwe(m)),0)),delta=r2(total-memoTotal(m));
   const {id:_a,...md}=m;
-  await col.memos.doc(mid).set({...md,items,total,due:m.mode==='owe'?(m.due||0):r2((m.due||0)+delta)});
+  await col.memos.doc(mid).set({...md,items,total,due:memoDue({...m,items,total})});
   const sale=S.entries.find(e=>e.mid===mid&&e.type==='sale');
-  if(sale){const {id:_b,...ed}=sale;if(total>0)await col.entries.doc(sale.id).set({...ed,amount:total});else await col.entries.doc(sale.id).delete()}
-  if(old.pid){const oq=stockQty(old),mv=S.moves.filter(x=>x.mid===mid&&x.pid===old.pid&&x.dir==='out'),hit=mv.find(x=>r4(x.qty)===r4(oq))||mv[0];
+  if(sale){const {id:_b,...ed}=sale;const ea=memoOwe(m)?Math.max(r2(-(total-(m.paid||0))),0):total;if(ea>0)await col.entries.doc(sale.id).set({...ed,amount:ea});else await col.entries.doc(sale.id).delete()}
+  if(old.pid&&!isLabFare(old.name)){const oq=stockQty(old),mv=S.moves.filter(x=>x.mid===mid&&x.pid===old.pid&&x.dir==='out'),hit=mv.find(x=>r4(x.qty)===r4(oq))||mv[0];
     if(hit){const {id:_c,...vd}=hit;if(patch)await col.moves.doc(hit.id).set({...vd,qty:stockQty({...old,...patch})});else await col.moves.doc(hit.id).delete()}}
 }
 function dkSheet(editId){
@@ -1296,11 +1296,11 @@ function rangeData(f,t){
   S.memos.forEach(m=>{
     const n='বিল নং '+bnn.format(m.no),owe=m.mode==='owe';
     if(m.items&&m.items.some(i=>i.date)){
-      const by={};m.items.forEach(i=>{if(inR(i.date))by[i.date]=r2((by[i.date]||0)+i.qty*i.rate)});
+      const by={};m.items.forEach(i=>{if(inR(i.date))by[i.date]=r2((by[i.date]||0)+lineAmt(i,owe))});
       Object.entries(by).forEach(([d,a])=>{if(owe)cout.push({d,w:m.customer,n:'চালান ('+n+')',a});else sales=r2(sales+a)});
       if(!owe&&inR(m.date)&&m.paid>0)cin.push({d:m.date,w:m.customer,n,a:m.paid});
     }else if(inR(m.date)){
-      if(!owe)sales=r2(sales+m.total);
+      if(!owe)sales=r2(sales+memoTotal(m));
       if(m.paid>0)(owe?cout:cin).push({d:m.date,w:m.customer,n,a:m.paid});
     }
     if(m.gave>0&&inR(m.date))cout.push({d:m.date,w:m.customer,n,a:m.gave});
@@ -1349,7 +1349,7 @@ function renderDay(){
   <div class='mu' style='margin:14px 0 4px'>যাদের টাকা দেওয়া হল (ব্যয়)</div><div class='card' style='padding:0 12px'>${lst(D.cout,1)}</div>
   <div class='mu' style='margin:14px 0 4px'>বিক্রি ও মাল</div><div class='card' style='padding:0 12px'>${L.map(x=>`<div class='row' style='justify-content:space-between;border-top:1px solid var(--ln)'><span>${esc(x[0])}</span><b>${money(x[1])}</b></div>`).join('')}</div>
   <div class='mu' style='margin:14px 0 4px'>মালের আসা-যাওয়া (স্টক)</div><div class='card' style='padding:0 12px'>${mvs||`<div class='empty'>এই সময়ে স্টকে কোনো আসা-যাওয়া নেই।</div>`}</div>
-  <div class='mu' style='margin:14px 0 4px'>এই সময়ের বিল</div>${D.ms.length?D.ms.slice().sort((a,b)=>b.no-a.no).slice(0,60).map(m=>`<div class='card'><button type='button' class='cbtn' data-a='mview' data-id='${esc(m.id)}'><span><b>বিল নং ${bnn.format(m.no)}, ${esc(m.customer)}</b><br><span class='mu'>${esc(fdate(m.date))}, মোট ${money(m.total)}, জমা ${money(m.paid)}</span></span><span class='due${m.due>0?'':' ok'}'>${m.due>0?'বাকি '+money(m.due):(m.due<0?'আমরা দেব '+money(-m.due):'পরিশোধ')}</span></button></div>`).join(''):`<div class='empty'>এই সময়ে কোনো সেভ করা বিল নেই।</div>`}`;
+  <div class='mu' style='margin:14px 0 4px'>এই সময়ের বিল</div>${D.ms.length?D.ms.slice().sort((a,b)=>b.no-a.no).slice(0,60).map(m=>`<div class='card'><button type='button' class='cbtn' data-a='mview' data-id='${esc(m.id)}'><span><b>বিল নং ${bnn.format(m.no)}, ${esc(m.customer)}</b><br><span class='mu'>${esc(fdate(m.date))}, মোট ${money(memoTotal(m))}, জমা ${money(m.paid)}</span></span><span class='due${memoDue(m)>0?'':' ok'}'>${memoDue(m)>0?'বাকি '+money(memoDue(m)):(memoDue(m)<0?'আমরা দেব '+money(-memoDue(m)):'পরিশোধ')}</span></button></div>`).join(''):`<div class='empty'>এই সময়ে কোনো সেভ করা বিল নেই।</div>`}`;
   Object.keys(keepQ).forEach(k=>{const e=document.getElementById(k);if(e)e.value=keepQ[k]});
 }
 function dayHTML(){
@@ -1369,7 +1369,7 @@ function cashSheet(dir){
 }
 function renderMemos(){
   const a=[...S.memos].sort((x,y)=>(y.no||0)-(x.no||0)).slice(0,60);
-  $('#mlist').innerHTML=a.length?a.map(m=>`<div class='card'><button type='button' class='cbtn' data-a='mview' data-id='${esc(m.id)}'><span><b>বিল নং ${bnn.format(m.no)}, ${esc(m.customer)}</b><br><span class='mu'>${esc(dY(m.date))}, মোট ${money(m.total)}</span></span><span class='due${m.due>0?'':' ok'}'>${m.due>0?'বাকি '+money(m.due):(m.due<0?'আমরা দেব '+money(-m.due):'পরিশোধ')}</span></button></div>`).join(''):`<div class='empty'>এখনো কোনো বিল হয়নি।</div>`;
+  $('#mlist').innerHTML=a.length?a.map(m=>`<div class='card'><button type='button' class='cbtn' data-a='mview' data-id='${esc(m.id)}'><span><b>বিল নং ${bnn.format(m.no)}, ${esc(m.customer)}</b><br><span class='mu'>${esc(dY(m.date))}, মোট ${money(memoTotal(m))}</span></span><span class='due${memoDue(m)>0?'':' ok'}'>${memoDue(m)>0?'বাকি '+money(memoDue(m)):(memoDue(m)<0?'আমরা দেব '+money(-memoDue(m)):'পরিশোধ')}</span></button></div>`).join(''):`<div class='empty'>এখনো কোনো বিল হয়নি।</div>`;
 }
 const phoneOf=n=>{const g=groups().find(x=>x.name===n)||groups('k').find(x=>x.name===n);if(g&&g.phone)return g.phone;const c=S.contacts.find(x=>x.name===n&&x.phone);return c?c.phone:''};
 function renderContacts(){
@@ -1404,13 +1404,13 @@ function contactSheet(c,type){
   ${ed?`<button type='button' class='lnk' data-a='cdel' data-id='${esc(c.id)}' style='width:100%;margin-top:10px;min-height:46px'>মুছুন</button>`:''}
   <div class='msg' id='cmsg2' role='status'></div></form>`;
 }
-const lamt=(l,r)=>r2((l.qty||0)*(l.rate||0)+((r&&r.jdir==='owe')?-1:1)*(l.labor||0));
+const lamt=(l,r)=>lineAmt(l,!!(r&&r.jdir==='owe'));
 const smoney=n=>n<0?'− '+money(-n):money(n);
 const rbTotal=r=>r2(r.lines.reduce((a,l)=>a+lamt(l,r),0));
 const rbDoc=(r,o)=>({customer:r.customer,phone:r.phone||'',lines:r.lines,pays:r.pays||[],jer:r.jer||0,jdir:r.jdir||'get',jerDate:r.jerDate||'',lab:r.lab||0,fare:r.fare||0,date:r.date,ts:r.ts,...(r.dk?{dk:1}:{}),...o});
 const rbBal=r=>{const j=r.jer||0;if(r.jdir==='owe')return r2(-(rbTotal(r)-(r.lab||0)-(r.fare||0)-j-rbPaid(r)));return r2(j+rbTotal(r)-rbPaid(r))};
 const rbPaid=r=>r2((r.pays||[]).reduce((a,x)=>a+x.amount,0));
-const rbRows=r=>[...r.lines.map(l=>({date:l.date,kind:'g',label:l.name,sub:l.charge?'':`${qtyTxt(l.unit,l.qty,pbOf(l))} × ${nf.format(l.rate)}${l.labor>0?' + লেবার/ভাড়া '+nf.format(l.labor):''}`,amount:lamt(l),ts:l.ts})),...(r.pays||[]).map(x=>({date:x.date,kind:'p',label:'জমা',sub:x.note||'',amount:x.amount,ts:x.ts}))];
+const rbRows=r=>[...r.lines.map(l=>({date:l.date,kind:'g',label:l.name,sub:l.charge?'':`${qtyTxt(l.unit,l.qty,pbOf(l))} × ${nf.format(l.rate)}${l.labor>0?(r.jdir==='owe'?' − ':' + ')+'লেবার/ভাড়া '+nf.format(l.labor):''}`,amount:lamt(l,r),ts:l.ts})),...(r.pays||[]).map(x=>({date:x.date,kind:'p',label:'জমা',sub:x.note||'',amount:x.amount,ts:x.ts}))];
 function rbListSheet(){
   const a=[...S.running].sort((x,y)=>(y.ts||0)-(x.ts||0));
   return `${head('চলতি রানিং বিল')}<div class='mu'>যে কারো নামে বিল বা চালান করুন, ব্যাপারী হোক বা গ্রাহক। কী কী মাল, কত টাকা, কত জমা, কত বাকি, সব এখানে থাকে।</div><button type='button' class='btn full' data-a='rbnew' style='margin:12px 0 6px'>➕ নতুন বিল (যেকোনো নাম)</button><div style='margin-top:10px'>${a.length?a.map(r=>{const t=rbTotal(r),pd=rbPaid(r),bl=rbBal(r);return `<div class='card'><button type='button' class='cbtn' data-a='rbopen' data-id='${esc(r.id)}'><span><b>${esc(r.customer)}</b>${staleMark('r:'+r.id)}<br><span class='mu'>${esc(fdate(r.date))}, মোট ${money(t)}, জমা ${money(pd)}${r.jer>0?', জের '+money(r.jer):''}</span></span><span class='due'>${bl>0?'বাকি '+money(bl):(bl<0?'🚚 '+money(-bl):'সমান')}</span></button></div>`}).join(''):`<div class='empty'>এখন কোনো চলতি রানিং বিল নেই। উপরের বাটনে নাম দিয়ে নতুন বিল শুরু করুন।</div>`}</div>`;
@@ -1424,7 +1424,7 @@ function rbTiles(rid){
 }
 function rbCartRefresh(){const rc=$('#rbcart');if(rc)rc.innerHTML=cartRows();const tl=$('#rbtl');if(tl)tl.innerHTML=rbTiles(tl.dataset.rid||'');updSum()}
 function rbSheet(r){
-  st.dated=r.jdir!=='owe';
+  st.dated=r.jdir!=='owe';st.rbOwe=r.jdir==='owe';
   if(!st.rbStash){st.rbStash=st.cart;st.cart=((st.rbCarts||{})[r.id]||[]).slice()}
   const by={};r.lines.forEach((l,i)=>{(by[l.date]=by[l.date]||[]).push([l,i])});
   const dates=Object.keys(by).sort(),tot=rbTotal(r),pd=rbPaid(r),bl=rbBal(r),pays=r.pays||[],j=r.jer||0;
@@ -1470,7 +1470,7 @@ async function rbAdd(){
   const doc={customer:name,phone,lines:nl,pays:[],jer,jdir:st.jdir==='owe'?'owe':'get',jerDate:jer>0?(st.jerd||''):'',date,ts};if(nl.some(l=>isAger(l.name)))doc.dk=1;
   try{
     await col.running.add(doc);
-    await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date,ts})));
+    await Promise.all(nl.filter(l=>!isLabFare(l.name)).map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date,ts})));
     st.cart=[];st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';render();
     openSheet(`${head('নতুন রানিং বিল হয়েছে')}<div class='mu'>${esc(name)}-এর নতুন আলাদা বিল, মোট <b>${money(rbTotal(doc))}</b></div><button type='button' class='btn full' data-a='rb'>রানিং বিল দেখুন</button><button type='button' class='lnk' data-a='close' style='width:100%;margin-top:10px;min-height:46px'>নতুন বিক্রি করুন</button>`);
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।')}
@@ -1483,7 +1483,7 @@ async function rbAddTo(id){
   const date=st.bdate||today(),ts=Date.now(),nl=lines.map(l=>({...l,date:l.date||date,ts}));
   try{
     await col.running.doc(id).set(rbDoc(r,{lines:[...r.lines,...nl],...(nl.some(l=>isAger(l.name))?{dk:1}:{})}));
-    if(r.jdir!=='owe')await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+r.customer,date:l.date||date,ts})));
+    if(r.jdir!=='owe')await Promise.all(nl.filter(l=>!isLabFare(l.name)).map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+r.customer,date:l.date||date,ts})));
     const nr={...r,lines:[...r.lines,...nl]};
     if(st.rbCarts)delete st.rbCarts[id];if(id===st.qBill){st.qsel=[];const qn=$('#qrn');if(qn)qn.value=''}st.cart=[];st.rbTarget='';st.bdate='';render();openSheet(rbSheet(nr));st.rbid=id;
   }catch(e){msg('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।')}
@@ -1493,7 +1493,7 @@ async function rbRemove(id,n){
   const lines=r.lines.filter((_,i)=>i!==n);
   try{
     await col.running.doc(id).set(rbDoc(r,{lines}));
-    if(l.pid&&r.jdir!=='owe')await col.moves.add({pid:l.pid,dir:'in',qty:l.qty,note:'রানিং বিল থেকে বাদ, '+r.customer,date:today(),ts:Date.now()});
+    if(l.pid&&r.jdir!=='owe'&&!isLabFare(l.name))await col.moves.add({pid:l.pid,dir:'in',qty:l.qty,note:'রানিং বিল থেকে বাদ, '+r.customer,date:today(),ts:Date.now()});
   }catch(e){const m=$('#rbmsg');if(m){m.textContent='বাদ দেওয়া যায়নি।';m.className='msg err'}}
 }
 const matchProd=v=>S.products.find(p=>p.name===v);
@@ -1554,8 +1554,8 @@ const agoD=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear(
 const xDel=(c,id)=>`<button type='button' class='lnk' data-a='xdel' data-c='${c}' data-id='${esc(id)}'>${st.xarm===c+id?'নিশ্চিত মুছুন':'মুছুন'}</button>`;
 function sellRows(){
   const o=[];
-  for(const m of S.memos)for(const i of (m.items||[]))o.push({d:m.date,pid:i.pid,name:i.name,amt:r2(i.qty*i.rate),base:i.pid?stockQty(i):i.qty});
-  for(const r of S.running){if(r.jdir==='owe')continue;for(const l of (r.lines||[]))o.push({d:l.date||r.date,pid:l.pid,name:l.name,amt:r2(l.qty*l.rate),base:l.pid?stockQty(l):l.qty})}
+  for(const m of S.memos){if(memoOwe(m))continue;for(const i of (m.items||[]))o.push({d:m.date,pid:i.pid,name:i.name,amt:lineAmt(i,false),base:i.pid?stockQty(i):i.qty})}
+  for(const r of S.running){if(r.jdir==='owe')continue;for(const l of (r.lines||[]))o.push({d:l.date||r.date,pid:l.pid,name:l.name,amt:lineAmt(l,false),base:l.pid?stockQty(l):l.qty})}
   return o;
 }
 function costMap(){
@@ -1572,7 +1572,7 @@ function renderDash(){
   const sum=a=>r2(a.reduce((s,r)=>s+r.amt,0)),inr=rows.filter(r=>!from||(r.d||'')>=from);
   let due=0;for(const e of S.entries){if(e.g==='k')continue;due+=sgn(e.type)>0?e.amount:-e.amount}
   const g={};let pf=0,pc=0;
-  for(const r of inr){if(r.name==='লেবার')continue;const k=r.pid||r.name,o=g[k]||(g[k]={name:r.name,pid:r.pid,amt:0,base:0,pf:0,ca:0});o.amt+=r.amt;o.base+=r.base;
+  for(const r of inr){if(isLabFare(r.name))continue;const k=r.pid||r.name,o=g[k]||(g[k]={name:r.name,pid:r.pid,amt:0,base:0,pf:0,ca:0});o.amt+=r.amt;o.base+=r.base;
     if(r.pid&&cm[r.pid]!=null){const l=r.amt-r.base*cm[r.pid];o.pf+=l;o.ca+=r.amt;pf+=l;pc+=r.amt}}
   const L=Object.values(g),mx=Math.max(1,...L.map(x=>x.amt)),qty=x=>{const p=prod(x.pid);return nf.format(r2(x.base))+' '+(p?p.unit:'')};
   const byAmt=L.slice().sort((a,b)=>b.amt-a.amt).slice(0,6),byPf=L.filter(x=>x.ca>0).sort((a,b)=>b.pf-a.pf).slice(0,6),mxp=Math.max(1,...byPf.map(x=>Math.abs(x.pf)));
@@ -1582,10 +1582,10 @@ function renderDash(){
   const payIn=tkS(S.entries.filter(e=>e.g!=='k'&&sgn(e.type)<0&&inP(e.date))),halIn=tkS(S.halkhata.filter(e=>inP(e.date)));
   const ghIn=S.ghor.filter(e=>inP(e.date)),ghSum=tkS(ghIn),gcat={};ghIn.forEach(e=>{gcat[e.cat]=(gcat[e.cat]||0)+e.amount});
   const dbt=groups('c').filter(x=>x.due>0).sort((a,b)=>b.due-a.due).slice(0,5);
-  const by={};for(const m of S.memos)if(inP(m.date)&&m.customer&&m.customer!=='নগদ গ্রাহক')by[m.customer]=(by[m.customer]||0)+(m.total||0);
+  const by={};for(const m of S.memos)if(inP(m.date)&&m.customer&&m.customer!=='নগদ গ্রাহক')if(!memoOwe(m))by[m.customer]=(by[m.customer]||0)+memoTotal(m);
   const topB=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mxb=Math.max(1,...topB.map(x=>x[1]));
   const tgOpen=S.tagada.filter(t=>tgRest(t)>0),tgSum=r2(tgOpen.reduce((a0,t)=>a0+tgRest(t),0)),tgOver=tgOpen.filter(t=>(t.date||'')<T).length;
-  const dkL=S.contacts.filter(c=>c.type==='customer'&&c.daily),dkT=r2(dkL.reduce((a,c)=>a+S.memos.filter(m=>m.date===T&&m.customer===c.name).reduce((s0,m)=>s0+(m.total||0),0),0)),dkSt=st.staleKeys?[...st.staleKeys].filter(k=>k.startsWith('dk:')).length:0;
+  const dkL=S.contacts.filter(c=>c.type==='customer'&&c.daily),dkT=r2(dkL.reduce((a,c)=>a+S.memos.filter(m=>m.date===T&&m.customer===c.name).reduce((s0,m)=>s0+memoTotal(m),0),0)),dkSt=st.staleKeys?[...st.staleKeys].filter(k=>k.startsWith('dk:')).length:0;
   const rbo=S.running.filter(r=>r.jdir==='owe'),rbg=S.running.filter(r=>r.jdir!=='owe');
   const chPay=r2(rbo.reduce((a,r)=>{const b=rbBal(r);return a+(b<0?-b:0)},0)),dbDue=r2(rbg.reduce((a,r)=>{const b=rbBal(r);return a+(b>0?b:0)},0));
   const gcs=Object.keys(gcat).sort((a,b)=>gcat[b]-gcat[a]).slice(0,5),row=(a,b)=>`<div class='xr'><span>${a}</span><b>${b}</b></div>`;
@@ -1804,8 +1804,8 @@ function chalanSheet(){
 }
 function chalanSum(){
   const el=$('#csum');if(!el)return;
-  const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(),l=g('#chl'),f=g('#chf'),j=g('#chj'),pa=g('#chpa'),net=r2(t-l-f-j),rest=r2(net-pa);
-  el.innerHTML=`<div class='mu'>মোট টাকা ${money(t)}${l>0?', − লেবার '+money(l):''}${f>0?', − ভাড়া '+money(f):''}${j>0?', − জের '+money(j):''}${pa>0?', জমা '+money(pa):''}</div><div class='mu'>${rest<0?'বাকি, আমরা পাব':'চালানের টাকা'}</div><div class='big'>${money(Math.abs(rest))}</div>`;
+  const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(true),l=g('#chl'),f=g('#chf'),j=g('#chj'),pa=g('#chpa'),net=r2(t-l-f-j),rest=r2(net-pa);
+  el.innerHTML=`<div class='mu'>মোট টাকা ${smoney(t)}${l>0?', − লেবার '+money(l):''}${f>0?', − ভাড়া '+money(f):''}${j>0?', − জের '+money(j):''}${pa>0?', জমা '+money(pa):''}</div><div class='mu'>${rest<0?'বাকি, আমরা পাব':'চালানের টাকা'}</div><div class='big'>${money(Math.abs(rest))}</div>`;
 }
 function dbName(){const q=((st.cs2||'').trim().replace(/\s+/g,' '));if(!q)return'';const gs=groups(),ex=gs.find(x=>x.name===q);if(ex)return ex.name;const m=gs.filter(x=>String(x.name).toLowerCase().includes(q.toLowerCase()));return m.length===1?m[0].name:q}
 function dbillSheet(){
@@ -1824,7 +1824,7 @@ function dbillSheet(){
 }
 function dbillSum(){
   const el=$('#dsum');if(!el)return;
-  const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(),j=g('#dbj'),pa=g('#dpa'),rest=r2(j+t-pa);
+  const g=n=>Math.max(num(($(n)||{}).value)||0,0),t=cartTotal(false),j=g('#dbj'),pa=g('#dpa'),rest=r2(j+t-pa);
   const sb=$('#sbtot');if(sb)sb.innerHTML=money(t)+' &nbsp;বিল করুন ›';
   el.innerHTML=`<div class='mu'>মোট মাল ${money(t)}${j>0?', জের '+money(j):''}${pa>0?', জমা '+money(pa):''}</div><div class='mu'>${rest<0?'আমরা দেব':'বাকি, আমরা পাব'}</div><div class='big'>${money(Math.abs(rest))}</div>`;
 }
@@ -1859,7 +1859,7 @@ async function dbillSaveCore(){
   const {doc,nl,name}=r;
   const ref=await col.running.add(doc);
   if(doc.dk)await dkUnhide(name,doc.date);st.dkd=doc.date;
-  await Promise.all(nl.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
+  await Promise.all(nl.filter(l=>!isLabFare(l.name)).map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'রানিং বিল, '+name,date:l.date,ts:doc.ts})));
   st.dPre=null;st.dSaved=1;st.dDraft={cart:st.cart.map(c=>({...c})),f:{}};
   return {ref,doc};
 }
@@ -1899,9 +1899,9 @@ function chalanViewOld(){
   box.scrollIntoView({block:'start',behavior:'smooth'});
 }
 function chalanBillHTML(r){
-  const itemHtml=i=>(i.unit===''||isAger(i.name))?`<div class='ri'><div class='rr'><span>${esc(i.name)}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`:`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`;
-  const tot=r2(r.lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),lab=r.lab||0,fare=r.fare||0,j=r.jer||0,net=r2(tot-lab-fare-j),pa=r.pa||0,bal=r2(net-pa),ded=lab>0||fare>0||j>0;
-  const rows=`<div class='rr'><span>মোট টাকা</span><b>${money(tot)}</b></div>`+(lab>0?`<div class='rr'><span>লেবার</span><span>− ${money(lab)}</span></div>`:'')+(fare>0?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare)}</span></div>`:'')+(j>0?`<div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>− ${money(j)}</span></div>`:'')+(ded?`<div class='rr'><span>মোট টাকা</span><b>${money(Math.abs(net))}</b></div>`:'')+(pa>0?`<div class='rr'><span>পরিশোধ</span><span>${money(pa)}</span></div>`:'')+(bal>0.004?`<div class='rr'><b>বাকি</b><b>${money(bal)}</b></div>`:(bal<-0.004?`<div class='rr'><b>অগ্রিম</b><b>${money(Math.abs(bal))}</b></div>`:(pa<=0&&net>0.004?`<div class='rr'><b>পরিশোধ</b><b>${money(net)}</b></div>`:'')));
+  const itemHtml=i=>(i.unit===''||isAger(i.name))?`<div class='ri'><div class='rr'><span>${esc(i.name)}</span><span>${smoney(goodsAmt(i,true))}</span></div></div>`:`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${smoney(goodsAmt(i,true))}</span></div></div>`;
+  const tot=r2(r.lines.reduce((a,l)=>a+goodsAmt(l,true),0)),lab=r.lab||0,fare=r.fare||0,j=r.jer||0,net=r2(tot-lab-fare-j),pa=r.pa||0,bal=r2(net-pa),ded=lab>0||fare>0||j>0;
+  const rows=`<div class='rr'><span>মোট টাকা</span><b>${smoney(tot)}</b></div>`+(lab>0?`<div class='rr'><span>লেবার</span><span>− ${money(lab)}</span></div>`:'')+(fare>0?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare)}</span></div>`:'')+(j>0?`<div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>− ${money(j)}</span></div>`:'')+(ded?`<div class='rr'><span>মোট টাকা</span><b>${money(Math.abs(net))}</b></div>`:'')+(pa>0?`<div class='rr'><span>পরিশোধ</span><span>${money(pa)}</span></div>`:'')+(bal>0.004?`<div class='rr'><b>বাকি</b><b>${money(bal)}</b></div>`:(bal<-0.004?`<div class='rr'><b>অগ্রিম</b><b>${money(Math.abs(bal))}</b></div>`:(pa<=0&&net>0.004?`<div class='rr'><b>পরিশোধ</b><b>${money(net)}</b></div>`:'')));
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(r.date||today(),r.ts))}</b></div><div class='rl'></div>${arotHead('চালান')}<div class='rl'></div><div>নাম: <b>${esc(r.customer)}</b>${r.phone?'<br>ফোন: '+esc(r.phone):''}</div><div class='rl'></div>${r.lines.map(itemHtml).join('')}${itemTotalsHTML(r.lines,1)}<div class='rl'></div>${rows}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
 }
 function chalanDoc(){
@@ -1927,7 +1927,7 @@ async function chalanSave(payAll){
   const name=$('#chn').value.trim().replace(/\s+/g,' ');
   if(!name){msg('নাম লিখুন।');$('#chn').focus();return}
   const g=n=>Math.max(num(($(n)||{}).value)||0,0),date=$('#chd').value||today(),ts=Date.now(),nl=lines.map(l=>({...l,date,ts})),lab=g('#chl'),fare=g('#chf'),jer=g('#chj');
-  const net=r2(nl.reduce((a,l)=>a+l.qty*l.rate,0)-lab-fare-jer),amt=payAll?Math.max(net,0):g('#chpa'),pd=($('#chpd')&&$('#chpd').value)||date;
+  const net=r2(nl.reduce((a,l)=>a+goodsAmt(l,true),0)-lab-fare-jer),amt=payAll?Math.max(net,0):g('#chpa'),pd=($('#chpd')&&$('#chpd').value)||date;
   const doc={customer:name,phone:$('#chp').value.trim()||phoneOf(name),lines:nl,pays:amt>0?[{amount:amt,date:pd,ts}]:[],jer,jdir:'owe',jerDate:jer>0?($('#chjd').value||''):'',lab,fare,date,ts};if(nl.some(l=>isAger(l.name)))doc.dk=1; /* আগের পাওনা: দৈনিক খাতায় যাবে, বাকি খাতায় নয় */
   try{
     let ref;if(st.chEditId){ref={id:st.chEditId};await col.running.doc(st.chEditId).set(doc);st.chEditId=null}else ref=await col.running.add(doc);
@@ -1963,7 +1963,7 @@ async function rbItem(id){
   }else line={pid:'',name:'লেবার/ভাড়া',unit:'',qty:0,rate:0,labor,charge:true,date,ts};
   try{
     await col.running.doc(id).set(rbDoc(r,{lines:[...r.lines,line]}));
-    if(pr&&r.jdir!=='owe')await col.moves.add({pid:pr.id,dir:'out',qty:qty2,note:'রানিং বিল, '+r.customer,date,ts});
+    if(pr&&r.jdir!=='owe'&&!isLabFare(pr.name))await col.moves.add({pid:pr.id,dir:'out',qty:qty2,note:'রানিং বিল, '+r.customer,date,ts});
     $('#rbn').value='';$('#rbq').value='';$('#rbr').value='';$('#rbl').value='';
   }catch(e){m('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।','err')}
 }
@@ -1971,7 +1971,7 @@ async function rbItem(id){
 async function rbCancel(id){
   const r=S.running.find(x=>x.id===id);if(!r)return;
   try{
-    await Promise.all(r.lines.filter(l=>l.pid&&r.jdir!=='owe').map(l=>col.moves.add({pid:l.pid,dir:'in',qty:l.qty,note:'রানিং বিল বাতিল, '+r.customer,date:today(),ts:Date.now()})));
+    await Promise.all(r.lines.filter(l=>l.pid&&r.jdir!=='owe'&&!isLabFare(l.name)).map(l=>col.moves.add({pid:l.pid,dir:'in',qty:l.qty,note:'রানিং বিল বাতিল, '+r.customer,date:today(),ts:Date.now()})));
     await col.running.doc(id).delete();if(st.rbCarts)delete st.rbCarts[id];closeSheet();
   }catch(e){const m=$('#rbmsg');if(m){m.textContent='বাতিল করা যায়নি।';m.className='msg err'}}
 }
@@ -2001,7 +2001,7 @@ async function rbFinish(id){
     render();showReceipt(rec);
   }catch(e){say('সংরক্ষণ হয়নি। আবার চেষ্টা করুন।')}
 }
-function cartTotal(){return r2(st.cart.reduce((a,c)=>a+r2(c.qty*c.rate),0))}
+function cartTotal(owe){const ow=owe==null?cartOwe():owe;return r2(st.cart.reduce((a,c)=>{const p=prod(c.pid);return a+lineAmt({name:p?p.name:'',qty:c.qty,rate:c.rate},ow)},0))}
 function renderCartBar(){
   const b=$('#cbar'),n=st.cart.length;
   b.hidden=true; /* ২০-১২-২০২৬: বিক্রি পেজে আইটেম/বিল করুন বার বাদ — মাল টাচ করলেই বিক্রির তালিকা খুলবে */
@@ -2013,7 +2013,7 @@ const stockQty=l=>{const p=prod(l.pid);if(!p||!l.unit||l.unit===p.unit)return l.
 const isAger=n=>String(n||'').trim()==='আগের পাওনা'; /* শুধু আগের পাওনা: সরাসরি টাকার অংক, ওজন×দাম নয় */
 const parseQR=(v,oldRate,oldQty)=>{const t=String(v==null?'':v).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\u066c]/g,'').trim();if(!t)return{q:0,r:oldRate||0};const p=t.split(/[×xX*✕]/);if(p.length>1){const q=num(p[0]),r=num(p[1]);return{q:q>0?q:(p[0].trim()===''?oldQty||0:0),r:r>=0&&p[1].trim()!==''?r:(oldRate||0)}}const q=num(p[0]);return{q:q>0?q:0,r:oldRate||0}};
 function cartRows(){
-  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';if(isAger(p.name)){c.u='';if(c.qty>0&&c.qty!==1&&c.rate>0){c.rate=r2(c.qty*c.rate)}c.qty=c.rate>0?1:0;return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='amt' data-n='${i}' value='${c.rate>0?c.rate:''}' placeholder='টাকার অংক (যেমন 1200)' aria-label='টাকার অংক'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}if(!c.u&&/আলু/.test(p.name)){if(p.unit==='কেজি'&&p.perBag>0){if(c.qty>0)c.qty=r4(c.qty/p.perBag);if(c.rate>0)c.rate=r2(c.rate*p.perBag)}c.u='বস্তা'}return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> <select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='qr' data-n='${i}' value='${c.qty?(c.qty+'×'+(c.rate||'')):''}' placeholder='ওজন×দাম (যেমন 16×45)' aria-label='ওজন গুণ দাম'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${money(r2(c.qty*c.rate))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
+  return st.cart.map((c,i)=>{const p=prod(c.pid);if(!p)return'';if(isAger(p.name)){c.u='';if(c.qty>0&&c.qty!==1&&c.rate>0){c.rate=r2(c.qty*c.rate)}c.qty=c.rate>0?1:0;return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='amt' data-n='${i}' value='${c.rate>0?c.rate:''}' placeholder='টাকার অংক (যেমন 1200)' aria-label='টাকার অংক'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${smoney(cartLineAmt(c))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}if(!c.u&&/আলু/.test(p.name)){if(p.unit==='কেজি'&&p.perBag>0){if(c.qty>0)c.qty=r4(c.qty/p.perBag);if(c.rate>0)c.rate=r2(c.rate*p.perBag)}c.u='বস্তা'}return `<div class='cl'>${pimg(p,1)}<div class='ci'><b>${esc(p.name)}</b> <select class='lu' data-lu='1' data-n='${i}' aria-label='একক'>${UNITS.map(u=>`<option${u===(c.u||p.unit)?' selected':''}>${esc(u)}</option>`).join('')}</select><div class='ctl'><input type='text' inputmode='none' class='qr' data-i='qr' data-n='${i}' value='${c.qty?(c.qty+'×'+(c.rate||'')):''}' placeholder='ওজন×দাম (যেমন 16×45)' aria-label='ওজন গুণ দাম'></div>${st.dated?`<div class='ld'><span>📅</span><input type='date' data-ld='1' data-n='${i}' value='${esc(c.date||'')}' aria-label='মালের তারিখ'></div>`:''}</div><div class='ct'><b id='lt${i}'>${smoney(cartLineAmt(c))}</b><button type='button' class='lnk' data-a='rm' data-n='${i}'>মুছুন</button><span class='kh9'><button type='button' class='lnk' data-a='khata' aria-label='দৈনিক খাতা' style='font-size:2rem;min-width:60px;min-height:52px;line-height:1;font-weight:800;color:#0b6e2d;border-color:#0b6e2d'>➜</button></span></div></div>`}).join('')}
 function cartSheet(){
   const rows=cartRows();
   const tg=st.rbTarget&&S.running.find(x=>x.id===st.rbTarget),tgBtn=tg?`<button type='button' class='btn full' data-a='rbaddto' data-id='${esc(tg.id)}' style='margin:0 0 6px;min-height:56px;background:linear-gradient(135deg,#f0922b,#d1431f);color:#fff'>✅ ${esc(tg.customer)}-এর ${tg.jdir==='owe'?'চালানে':'বিলে'} যোগ করুন</button><div class='mu' style='margin-bottom:8px'>মালের পরিমাণ ও দর লিখে উপরের বাটন চাপুন। নিচের নাম, জমা ইত্যাদি ঘর লাগবে না।</div>`:'';
@@ -2049,7 +2049,7 @@ function buildRec(noName){
   const lines=st.cart.map(c=>{const p=prod(c.pid);return p&&c.qty>0&&(!isAger(p.name)||c.rate>0)?{pid:p.id,name:p.name,unit:isAger(p.name)?'':(c.u||p.unit),qty:c.qty,rate:c.rate,pb:p.perBag||0,date:c.date||''}:null}).filter(Boolean);
   if(!lines.length){msg('তালিকায় কোনো মাল নেই।');return null}
   {const bd=st.bdate||today(),diff=lines.some(l=>l.date&&l.date!==bd);lines.forEach(l=>{if(diff)l.date=l.date||bd;else delete l.date})}
-  const total=r2(lines.reduce((a,l)=>a+r2(l.qty*l.rate),0)),jer=Math.max(num(st.jer)||0,0),jdir=st.jdir==='owe'?'owe':'get',paid=Math.max(num(st.paid)||0,0),gave=Math.max(num(st.gave)||0,0),due=r2((jdir==='owe'?-jer:jer)+total-paid+gave);
+  const total=r2(lines.reduce((a,l)=>a+goodsAmt(l,false),0)),jer=Math.max(num(st.jer)||0,0),jdir=st.jdir==='owe'?'owe':'get',paid=Math.max(num(st.paid)||0,0),gave=Math.max(num(st.gave)||0,0),due=r2((jdir==='owe'?-jer:jer)+total-paid+gave);
   const name=st.cust.trim().replace(/\s+/g,' ');
   if(!name&&lines.some(l=>isAger(l.name))){msg('আগের পাওনা কার, নাম দিন — নাম ছাড়া দৈনিক খাতায় যাবে না।');return null} if(due!==0&&!name&&!noName){msg('বাকি বা পাওনা থাকলে নাম দিতে হবে।');return null}
   const no=S.memos.reduce((a,x)=>Math.max(a,x.no||0),0)+1;
@@ -2077,8 +2077,8 @@ function printImg(){
 const inLedger=n=>n&&n!=='নগদ গ্রাহক'&&groups().some(x=>x.name===n);
 async function memoLedger(rec,mid){
   const base={customer:rec.customer,phone:rec.phone||'',date:rec.date,note:'বিল নং '+bnn.format(rec.no),mid,ts:Date.now()},adds=[];
-  if(rec.mode==='owe'){const net=r2(-(rec.total-rec.paid));if(net!==0)adds.push({...base,date:net>0?base.date:(rec.paidDate||rec.date),type:net>0?'sale':'pay',amount:Math.abs(net)})}
-  else{if(rec.total>0)adds.push({...base,type:'sale',amount:rec.total});if(rec.paid>0)adds.push({...base,date:rec.paidDate||rec.date,type:'pay',amount:rec.paid});if((rec.gave||0)>0)adds.push({...base,type:'gave',amount:rec.gave})}
+  const _mt=memoTotal(rec);if(rec.mode==='owe'){const net=r2(-(_mt-rec.paid));if(net!==0)adds.push({...base,date:net>0?base.date:(rec.paidDate||rec.date),type:net>0?'sale':'pay',amount:Math.abs(net)})}
+  else{if(_mt>0)adds.push({...base,type:'sale',amount:_mt});if(rec.paid>0)adds.push({...base,date:rec.paidDate||rec.date,type:'pay',amount:rec.paid});if((rec.gave||0)>0)adds.push({...base,type:'gave',amount:rec.gave})}
   await Promise.all(adds.map(e=>col.entries.add(e)));
 }
 async function autoSavePrint(){
@@ -2111,7 +2111,7 @@ async function saveMemo0(o){
   const date=rec.date,led=rec.customer!=='নগদ গ্রাহক'&&!(rec.items||[]).some(i=>isAger(i.name))&&(inLedger(rec.customer)||isDaily(rec.customer)||o.khata||($('#svled')&&$('#svled').checked)); /* আগের পাওনা: বাকি খাতায় এন্ট্রি নয়, দৈনিক খাতায় */
   try{
     const ref=await col.memos.add({...rec});rec.id=ref.id;
-    await Promise.all(rec.items.map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
+    await Promise.all(rec.items.filter(l=>!isLabFare(l.name)).map(l=>col.moves.add({pid:l.pid,dir:'out',qty:stockQty(l),note:'বিল নং '+bnn.format(rec.no),mid:ref.id,date:l.date||date,ts:Date.now()})));
     if(led)await memoLedger(rec,ref.id);
     if((rec.items||[]).some(i=>isAger(i.name)))await dkUnhide(rec.customer,rec.date);st.dkd=rec.date; /* দৈনিক খাতা বিলের তারিখেই খুলবে */
     st.cust='';st.cph='';st.paid='';st.paidd='';st.jer='';st.jerd='';st.jdir='get';st.gave='';st.bdate='';st.q='';{const qe=$('#q');if(qe)qe.value=''}st._freshMemo=ref.id;
@@ -2143,15 +2143,15 @@ const memoDT=m=>{const d=dY(m.date),t=m.ts?bdClock(m.ts):'';return t?d+', '+t:d}
 const slipDT=(d,ts)=>{const N=(x,l=1)=>new Intl.NumberFormat(LOC,{minimumIntegerDigits:l,useGrouping:false}).format(x);try{const [y,m,dd]=String(d).split('-').map(Number),day=N(dd,2)+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+'-'+N(y),pr=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts||Date.now())),v=t=>+pr.find(x=>x.type===t).value;return day+' '+N((v('hour')%12)||12,2)+':'+N(v('minute'),2)}catch(e){return dY(d)}};
 function receiptHTML(m){
   const tm='';
-  const itemHtml=i=>i.unit===''?`<div class='ri'><div class='rr'><span>${esc(i.name)}</span><span>${smoney(r2(i.qty*i.rate))}</span></div></div>`:`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate)+'/'+esc(i.unit):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${money(r2(i.qty*i.rate))}</span></div></div>`;
+  const itemHtml=i=>i.unit===''?`<div class='ri'><div class='rr'><span>${esc(i.name)}</span><span>${smoney(lineAmt(i,memoOwe(m)))}</span></div></div>`:`<div class='ri'><div>${esc(i.name)}</div><div class='rr'><span>${pbOf(i)>0?esc(qtyTxt(i.unit,i.qty,pbOf(i)))+' × '+nf.format(i.rate)+'/'+esc(i.unit):(i.unit&&i.unit!=='কেজি'?nf.format(i.qty)+' '+esc(i.unit)+' × '+nf.format(i.rate):nf.format(i.qty)+'×'+nf.format(i.rate))}</span><span>${smoney(lineAmt(i,memoOwe(m)))}</span></div></div>`;
   const items=m.items.some(i=>i.date)?grpDate(m.items,itemHtml):m.items.map(itemHtml).join('');
   const nw='jer' in m;
   let tot;
   if(nw){
-    const j=m.jer||0,owe=m.mode==='owe',sj=owe?j:(m.jdir==='owe'?-j:j),S1=r2(m.total+sj),g=m.gave||0,B=m.due;
+    const j=m.jer||0,owe=m.mode==='owe',mt=memoTotal(m),sj=owe?j:(m.jdir==='owe'?-j:j),S1=r2(mt+sj),g=m.gave||0,B=memoDue(m);
     const fl=B>0?(owe?'অতিরিক্ত জমা':'বাকি'):(B<0?'বাকি':'পরিশোধ');
-    tot=`<div class='rr'><span>${owe?'মোট':'টাকা'}</span><b>${money(m.total)}</b></div>${j>0?`<div class='rr'><span>জের${m.jerDate?', '+esc(fdy(m.jerDate)):''}</span><span>${money(j)}</span></div><div class='rr'><span>মোট টাকা</span><b>${money(Math.abs(S1))}</b></div>`:''}<div class='rr'><span>${owe?'পরিশোধ':'জমা'}</span><span>${money(m.paid)}</span></div>${g>0?`<div class='rr'><span>নগদ প্রদান</span><span>${money(g)}</span></div>`:''}${B!==0?`<div class='rr'><b>${fl}</b><b>${money(Math.abs(B))}</b></div>`:`<div class='rr'><b>পরিশোধ</b><b>${money(Math.abs(S1))}</b></div>`}`;
-  }else tot=`<div class='rr'><span>মোট</span><b>${money(m.total)}</b></div><div class='rr'><span>জমা</span><span>${money(m.paid)}</span></div><div class='rr'><span>এই বিলের বাকি</span><b>${money(m.due)}</b></div>${m.prev>0?`<div class='rr'><span>আগের বাকি</span><span>${money(m.prev)}</span></div><div class='rr'><span>সর্বমোট বাকি</span><b>${money(m.prev+m.due)}</b></div>`:''}`;
+    tot=`<div class='rr'><span>${owe?'মোট':'টাকা'}</span><b>${smoney(mt)}</b></div>${j>0?`<div class='rr'><span>জের${m.jerDate?', '+esc(fdy(m.jerDate)):''}</span><span>${money(j)}</span></div><div class='rr'><span>মোট টাকা</span><b>${money(Math.abs(S1))}</b></div>`:''}<div class='rr'><span>${owe?'পরিশোধ':'জমা'}</span><span>${money(m.paid)}</span></div>${g>0?`<div class='rr'><span>নগদ প্রদান</span><span>${money(g)}</span></div>`:''}${B!==0?`<div class='rr'><b>${fl}</b><b>${money(Math.abs(B))}</b></div>`:`<div class='rr'><b>পরিশোধ</b><b>${money(Math.abs(S1))}</b></div>`}`;
+  }else tot=`<div class='rr'><span>মোট</span><b>${money(memoTotal(m))}</b></div><div class='rr'><span>জমা</span><span>${money(m.paid)}</span></div><div class='rr'><span>এই বিলের বাকি</span><b>${money(m.due)}</b></div>${m.prev>0?`<div class='rr'><span>আগের বাকি</span><span>${money(m.prev)}</span></div><div class='rr'><span>সর্বমোট বাকি</span><b>${money(m.prev+m.due)}</b></div>`:''}`;
   return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(m.date,m.ts))}</b><span>${esc(tm)}</span></div><div class='rl'></div>${arotHead('')}<div class='rl'></div><div>নাম: <b>${esc(m.customer)}</b>${m.phone?'<br>ফোন: '+esc(m.phone):''}</div><div class='rl'></div>${items}${itemTotalsHTML(m.items)}<div class='rl'></div>${tot}<div class='rl'></div><div class='rh'>ধন্যবাদ, আবার আসবেন</div></div>`;
 }
 function receiptFile(html,title){return trs(receiptFile0(html,title))}
@@ -2185,12 +2185,12 @@ function rbChalanHTML(r){
 function rbStmtHTML(r){
   const owe=r.jdir==='owe',sg=owe?-1:1,j=r.jer||0;
   const goods=r.lines.filter(l=>!l.charge),lab=r.lines.filter(l=>l.labor>0),pays=r.pays||[];
-  const g=r2(goods.reduce((a,l)=>a+r2(l.qty*l.rate),0)),L=r2(lab.reduce((a,l)=>a+l.labor,0)),pd=rbPaid(r);
+  const g=r2(goods.reduce((a,l)=>a+goodsAmt(l,owe),0)),L=r2(lab.reduce((a,l)=>a+l.labor,0)),pd=rbPaid(r);
   const lab2=owe?(r.lab||0):0,fare2=owe?(r.fare||0):0,total=owe?r2(g-L-lab2-fare2-j):r2(j+g+sg*L),bal=r2(total-pd);
-  const rowsG=grpDate(goods,l=>(l.unit===''||isAger(l.name))?`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${money(r2(l.qty*l.rate))}</span></div></div>`:`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${money(r2(l.qty*l.rate))}</span></div><div>${esc(qtyTxt(l.unit,l.qty,pbOf(l)))} × ${nf.format(l.rate)}</div></div>`);
+  const rowsG=grpDate(goods,l=>(l.unit===''||isAger(l.name))?`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${smoney(goodsAmt(l,owe))}</span></div></div>`:`<div class='ri'><div class='rr'><span>${esc(l.name)}</span><span>${smoney(goodsAmt(l,owe))}</span></div><div>${esc(qtyTxt(l.unit,l.qty,pbOf(l)))} × ${nf.format(l.rate)}</div></div>`);
   const rowsL=grpDate(lab,l=>`<div class='rr'><span>লেবার/ভাড়া${l.charge?'':' ('+esc(l.name)+')'}</span><span>${owe?'− ':'+ '}${money(l.labor)}</span></div>`);
   const rowsP=grpDate(pays,x=>`<div class='rr'><span>${owe?'পরিশোধ':'জমা'}</span><span>− ${money(x.amount)}</span></div>`);
-  return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(today()))}</b></div><div class='rl'></div>${arotHead('হিসাব বিবরণী')}<div class='rl'></div><div>নাম: <b>${esc(r.customer)}</b>${r.phone?'<br>ফোন: '+esc(r.phone):''}</div><div class='rl'></div>${rowsG||'<div>কোনো মাল নেই</div>'}${itemTotalsHTML(goods)}<div class='rr'><b>মোট টাকা</b><b>${money(g)}</b></div>${rowsL?`<div class='rl'></div>${rowsL}`:''}${lab2||fare2?`<div class='rl'></div>${lab2?`<div class='rr'><span>লেবার</span><span>− ${money(lab2)}</span></div>`:''}${fare2?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare2)}</span></div>`:''}`:''}${j>0?`<div class='rl'></div><div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>${owe?'− ':''}${money(j)}</span></div>`:''}<div class='rl'></div><div class='rr'><b>মোট</b><b>${money(total)}</b></div>${rowsP?`<div class='rl'></div>${rowsP}`:''}${Math.abs(bal)>0.004?`<div class='rl'></div><div class='rr'><b>${bal>0?'বাকি':'অতিরিক্ত জমা'}</b><b>${money(Math.abs(bal))}</b></div>`:`<div class='rl'></div><div class='rr'><b>পরিশোধ</b><b>${money(Math.abs(total))}</b></div>`}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
+  return `<div class='rc'><div class='rr rdt'><b>তারিখ: ${esc(slipDT(today()))}</b></div><div class='rl'></div>${arotHead('হিসাব বিবরণী')}<div class='rl'></div><div>নাম: <b>${esc(r.customer)}</b>${r.phone?'<br>ফোন: '+esc(r.phone):''}</div><div class='rl'></div>${rowsG||'<div>কোনো মাল নেই</div>'}${itemTotalsHTML(goods)}<div class='rr'><b>মোট টাকা</b><b>${smoney(g)}</b></div>${rowsL?`<div class='rl'></div>${rowsL}`:''}${lab2||fare2?`<div class='rl'></div>${lab2?`<div class='rr'><span>লেবার</span><span>− ${money(lab2)}</span></div>`:''}${fare2?`<div class='rr'><span>ভাড়া</span><span>− ${money(fare2)}</span></div>`:''}`:''}${j>0?`<div class='rl'></div><div class='rr'><span>জের${r.jerDate?', '+esc(fdy(r.jerDate)):''}</span><span>${owe?'− ':''}${money(j)}</span></div>`:''}<div class='rl'></div><div class='rr'><b>মোট</b><b>${smoney(total)}</b></div>${rowsP?`<div class='rl'></div>${rowsP}`:''}${Math.abs(bal)>0.004?`<div class='rl'></div><div class='rr'><b>${bal>0?'বাকি':'অতিরিক্ত জমা'}</b><b>${money(Math.abs(bal))}</b></div>`:`<div class='rl'></div><div class='rr'><b>পরিশোধ</b><b>${money(Math.abs(total))}</b></div>`}<div class='rl'></div><div class='rh'>ধন্যবাদ</div></div>`;
 }
 function stmtHTML(d){
   const rows=[...d.rows].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.ts||0)-(b.ts||0));
@@ -2428,7 +2428,7 @@ function stockSheet(p){
   <h2 style='font-size:1.05rem;margin:18px 0 6px'>তারিখ অনুযায়ী আসা-যাওয়া</h2><div class='card' style='padding:0 12px'>${hist}</div>`;
 }
 const dueMsg=(n,d)=>d<0?`আসসালামু আলাইকুম, ${n}। আকরাম বাণিজ্য ভাণ্ডার থেকে জানাচ্ছি, আপনার পাওনা ${money(-d)} আমাদের কাছে আছে। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`:`আসসালামু আলাইকুম, ${n}। আকরাম বাণিজ্য ভাণ্ডার থেকে জানাচ্ছি, আপনার কাছে এখন মোট বাকি ${money(Math.max(d,0))}। অনুগ্রহ করে সময়মতো পরিশোধ করবেন। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`;
-const memoMsg=m=>{const nw='jer' in m,B=m.due;return `আকরাম বাণিজ্য ভাণ্ডার। বিল নং ${bnn.format(m.no)}, ${dY(m.date)}। আজকের মাল ${money(m.total)}${nw&&m.jer>0?', জের '+money(m.jer)+(m.jdir==='owe'?' (আমরা দেব)':''):''}, জমা ${money(m.paid)}${m.gave>0?', আমরা দিলাম '+money(m.gave):''}, ${nw?(B>0?'বাকি '+money(B):(B<0?'আপনার পাওনা '+money(-B):'হিসাব সমান')):'বাকি '+money(m.due)+(m.prev>0?', সর্বমোট বাকি '+money(m.prev+m.due):'')}। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`};
+const memoMsg=m=>{const nw='jer' in m,B=memoDue(m);return `আকরাম বাণিজ্য ভাণ্ডার। বিল নং ${bnn.format(m.no)}, ${dY(m.date)}। আজকের মাল ${money(memoTotal(m))}${nw&&m.jer>0?', জের '+money(m.jer)+(m.jdir==='owe'?' (আমরা দেব)':''):''}, জমা ${money(m.paid)}${m.gave>0?', আমরা দিলাম '+money(m.gave):''}, ${nw?(B>0?'বাকি '+money(B):(B<0?'আপনার পাওনা '+money(-B):'হিসাব সমান')):'বাকি '+money(m.due)+(m.prev>0?', সর্বমোট বাকি '+money(m.prev+m.due):'')}। ধন্যবাদ।${st.arot?' ফোন: '+st.arot:''}`};
 const smsHref=(p,b)=>'sms:'+dg(p)+'?body='+encodeURIComponent(b||'');
 function smsSheet(name,phone,body){
   return `${head('এসএমএস পাঠান')}<div class='mu'>গ্রাহক: <b>${esc(name)}</b></div>
@@ -2573,7 +2573,7 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
   else if(a==='qclr'){st.qsel=[];st.chMem={};st.chDraft=null;st.chLastId=null;if(st.rbCarts&&st.qBill)delete st.rbCarts[st.qBill];renderRb()}
   else if(a==='qgo'){const ids=(st.qsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.chDraft&&st.chDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);if(k>=0)return od.splice(k,1)[0];const m=(st.chMem||{})[id];return m?{pid:id,qty:m.qty||0,rate:(m.rate>=0?m.rate:prod(id).price),...(m.u?{u:m.u}:{})}:{pid:id,qty:0,rate:prod(id).price}});openSheet(chalanSheet());st.chal=true;if(st.chLastId&&st.chDraft)st.chEditId=st.chLastId;{const f=(st.chDraft&&st.chDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}}$('#rbcart').innerHTML=cartRows();chalanSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
   else if(a==='chgo')chalanGo(false);
-  else if(a==='chpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),net=r2(cartTotal()-g('#chl')-g('#chf')-g('#chj')),e=$('#chpa');if(e){e.value=net>0?String(net):'';chalanSum()}}
+  else if(a==='chpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),net=r2(cartTotal(true)-g('#chl')-g('#chf')-g('#chj')),e=$('#chpa');if(e){e.value=net>0?String(net):'';chalanSum()}}
   else if(a==='chclr'){const e=$('#chpa'),d=$('#chpd');if(e)e.value='';if(d)d.value='';chalanSum()}
   else if(a==='chprint')chalanPrint();
   else if(a==='chimg')chalanImg();
@@ -2606,7 +2606,7 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
   else if(a==='dtile'){const p=prod(b.dataset.pid);if(p){if(!(st.dsel||(st.dsel=[])).includes(p.id))st.dsel.push(p.id);renderRb()}}
   else if(a==='dclr'){st.dsel=[];renderRb()}
   else if(a==='dgo'){const ids=(st.dsel||[]).filter(id=>prod(id));if(!ids.length)return;if(!st.rbStash)st.rbStash=st.cart;const od=((st.dDraft&&st.dDraft.cart)||[]).slice();st.cart=ids.map(id=>{const k=od.findIndex(c=>c.pid===id);return k>=0?od.splice(k,1)[0]:{pid:id,qty:0,rate:prod(id).price,date:today()}});st.dated=true;openSheet(dbillSheet());st.dbl=true;{const f=(st.dDraft&&st.dDraft.f)||{};for(const i in f){const e=$('#'+i);if(e&&f[i])e.value=f[i]}const nm=dbName();if(nm){const ne=$('#dbn'),pe=$('#dbp');if(ne)ne.value=nm;if(pe&&phoneOf(nm))pe.value=phoneOf(nm)}}$('#rbcart').innerHTML=cartRows();dbillSum();setTimeout(()=>{const f=document.querySelector('#rbcart .cl input');if(f)f.focus({preventScroll:true})},60)}
-  else if(a==='dpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),all=r2(cartTotal()+g('#dbj')),e=$('#dpa');if(e){e.value=all>0?String(all):'';dbillSum()}}
+  else if(a==='dpay'){const g=n=>Math.max(num(($(n)||{}).value)||0,0),all=r2(cartTotal(false)+g('#dbj')),e=$('#dpa');if(e){e.value=all>0?String(all):'';dbillSum()}}
   else if(a==='dpclr'){const e=$('#dpa'),d=$('#dpd');if(e)e.value='';if(d)d.value='';dbillSum()}
   else if(a==='dsave')dbillView(false);
   else if(a==='dprn')dbillView(true);
@@ -2670,8 +2670,8 @@ document.addEventListener('input',ev=>{
   else if(t.id==='iq'){st.iq=t.value;renderItems()}
   else if(t.id==='cq'){st.cq=t.value;renderBaki()}
   else if(t.dataset.ld!==undefined){const c=st.cart[+t.dataset.n];if(c)c.date=t.value}
-  else if(t.dataset.lu!==undefined){const c=st.cart[+t.dataset.n];if(c){const p=prod(c.pid),ou=c.u||(p?p.unit:''),nu=t.value,pb=p?p.perBag||0:0;if(pb>0&&ou!==nu&&((ou==='বস্তা'&&nu==='কেজি')||(ou==='কেজি'&&nu==='বস্তা'))){const f=ou==='বস্তা'?pb:1/pb;if(c.qty>0)c.qty=r4(c.qty*f);if(c.rate>0)c.rate=r2(c.rate/f)}c.u=nu;const lt=$('#lt'+(+t.dataset.n));if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}}
-  else if(t.dataset.i){const i=+t.dataset.n,c=st.cart[i];if(!c)return;const x=num(t.value);if(t.dataset.i==='amt'){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0}else if(t.dataset.i==='qr'){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r}else if(t.dataset.i==='qty')c.qty=x>0?x:0;else if(t.dataset.i==='bags'||t.dataset.i==='kgs'){const ci=t.closest('.ci'),bb=num(ci.querySelector('[data-i=bags]').value)||0,kk=num(ci.querySelector('[data-i=kgs]').value)||0,pp=prod(c.pid);c.qty=pp?toUnit(pp,bb,kk):0}else c.rate=x>=0?x:0;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}
+  else if(t.dataset.lu!==undefined){const c=st.cart[+t.dataset.n];if(c){const p=prod(c.pid),ou=c.u||(p?p.unit:''),nu=t.value,pb=p?p.perBag||0:0;if(pb>0&&ou!==nu&&((ou==='বস্তা'&&nu==='কেজি')||(ou==='কেজি'&&nu==='বস্তা'))){const f=ou==='বস্তা'?pb:1/pb;if(c.qty>0)c.qty=r4(c.qty*f);if(c.rate>0)c.rate=r2(c.rate/f)}c.u=nu;const lt=$('#lt'+(+t.dataset.n));if(lt)lt.textContent=smoney(cartLineAmt(c));updSum()}}
+  else if(t.dataset.i){const i=+t.dataset.n,c=st.cart[i];if(!c)return;const x=num(t.value);if(t.dataset.i==='amt'){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0}else if(t.dataset.i==='qr'){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r}else if(t.dataset.i==='qty')c.qty=x>0?x:0;else if(t.dataset.i==='bags'||t.dataset.i==='kgs'){const ci=t.closest('.ci'),bb=num(ci.querySelector('[data-i=bags]').value)||0,kk=num(ci.querySelector('[data-i=kgs]').value)||0,pp=prod(c.pid);c.qty=pp?toUnit(pp,bb,kk):0}else c.rate=x>=0?x:0;const lt=$('#lt'+i);if(lt)lt.textContent=smoney(cartLineAmt(c));updSum()}
   else if(t.id==='bdate')st.bdate=t.value;
   else if(t.id==='paid'){st.paid=t.value;updSum()}
   else if(t.id==='paidd'){st.paidd=t.value}
@@ -2685,8 +2685,8 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',async ev=>{
   const t=ev.target;
-  if(t.dataset.i==='amt'){const i=+t.dataset.n,c=st.cart[i];if(c){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum()}return}
-  if(t.dataset.i==='qr'){const i=+t.dataset.n,c=st.cart[i];if(c){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r;if(c.qty>0)t.value=c.qty+'×'+c.rate;const lt=$('#lt'+i);if(lt)lt.textContent=money(r2(c.qty*c.rate));updSum();if(!(c.qty>0)&&!st.chal&&!st.dbl&&!$('#rbcart')){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet();renderPos();renderCartBar()}}return}
+  if(t.dataset.i==='amt'){const i=+t.dataset.n,c=st.cart[i];if(c){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0;const lt=$('#lt'+i);if(lt)lt.textContent=smoney(cartLineAmt(c));updSum()}return}
+  if(t.dataset.i==='qr'){const i=+t.dataset.n,c=st.cart[i];if(c){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r;if(c.qty>0)t.value=c.qty+'×'+c.rate;const lt=$('#lt'+i);if(lt)lt.textContent=smoney(cartLineAmt(c));updSum();if(!(c.qty>0)&&!st.chal&&!st.dbl&&!$('#rbcart')){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet();renderPos();renderCartBar()}}return}
   if(t.dataset.i&&(st.chal||st.dbl||$('#rbcart'))){return}
   if(t.dataset.i){const i=+t.dataset.n,x=num(t.value);if(t.dataset.i==='qty'){if(!(x>0)){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet()}else st.cart[i].qty=x}else if(t.dataset.i==='rate')st.cart[i].rate=x>=0?x:0;renderPos();renderCartBar();updSum()}
   else if(t.name==='et'){const cb=$('#cutbox');if(cb)cb.hidden=t.value!=='owe'}
