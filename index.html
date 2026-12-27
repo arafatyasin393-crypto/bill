@@ -315,7 +315,7 @@ select.lu{min-height:32px;padding:0 6px;border-radius:8px;border:1px solid var(-
 .pkn{font-weight:700;font-size:1.05rem;padding-bottom:3px;line-height:1.3;border-bottom:2.5px solid #4c6ef5}.pkn1{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .pk .pkn{position:relative;box-sizing:content-box;height:2.6em;overflow:hidden}
 .pk .pkn .pkn1,.pk .pkn .pka{display:block;width:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;line-height:1.3em}
-.pk .pkn .stale{position:absolute;top:0;right:0}.pka{display:block;font-size:.82em;font-weight:700;color:inherit;line-height:1.25;overflow-wrap:anywhere}
+.pk>.stale{display:inline-block;position:static;margin:2px 0 0;padding:0 5px;border-radius:8px;font-size:.58rem;line-height:1.5;white-space:nowrap}.pka{display:block;font-size:.82em;font-weight:700;color:inherit;line-height:1.25;overflow-wrap:anywhere}
 .pki{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;min-height:46px;padding:5px 0;border-bottom:1px solid #e6e8ef}
 .pki>div:last-child{white-space:nowrap}
 .pks{font-size:.72rem;color:#667;white-space:nowrap}
@@ -1102,7 +1102,7 @@ function renderDk(){
   const blk=n=>{
     const vis=(!q||n.toLowerCase().includes(q))&&(!st.dkGo||st.dkGoD!==d||n===st.dkGo);if(vis)visN++;
     const D=dkDay(n,d),P=dkPage(n,d),sale=P.sale,isAct=act.includes(n),carried=auto.includes(n),tg=tgOn(n,d);
-    const nm=`<div class='pkn'>${nmx(n)}${staleMark('dk:'+n)||staleMark('c:'+n)}</div>`;
+    const nm=`<div class='pkn'>${nmx(n)}</div>${staleMark('dk:'+n)||staleMark('c:'+n)}`;
     if(!P.jer&&!P.mj&&!P.oth&&!P.pay&&!D.rows.length)return `<div class='pk' data-a='dkblk' data-name='${esc(n)}' data-dkname='${esc(n)}' data-dkgrand='0' ${vis?'':"style='display:none'"} role='button' tabindex='0'>${nm}<div class='pkx'>আজ কিছু নেই</div>${tg>0?`<div class='pkx red'>⏰ তাগাদা ${money(tg)}</div>`:''}</div>`;
     const mb=dkMb(n,d,D,P),grand=r2(P.end+mb);
     const paid=P.pay>0&&grand<=0,part=P.pay>0&&grand>0;
