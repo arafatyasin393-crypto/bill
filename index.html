@@ -129,7 +129,7 @@ button.call:focus-visible{outline:3px solid var(--gr);outline-offset:-3px}
 /* ===== থিম ও কমপ্যাক্ট লেআউট ===== */
 body{background:radial-gradient(900px 380px at 50% -60px,var(--glow),transparent 70%),var(--bg)}
 .wrap{padding:10px}
-.hd{position:relative;background:var(--hd);color:#fff;border-radius:16px;padding:11px 12px 12px;box-shadow:0 6px 18px rgba(4,40,40,.25)}
+.hd{position:relative;background:var(--hd);color:#fff;border-radius:16px;padding:11px 12px 12px;box-shadow:0 6px 18px rgba(4,40,40,.25)}header.hd[hidden]{display:none!important}
 .hd h1{color:#fff;font-size:1.32rem;font-weight:700;margin:0;padding-right:44px}
 .hd .own{display:inline-block;background:rgba(255,255,255,.17);border-radius:12px;padding:0 10px;font-size:.78rem;margin-top:3px}
 .hd .tag,.hd .adr{margin:3px 0 0;font-size:.76rem;line-height:1.35;color:#d6efe8}
@@ -913,7 +913,7 @@ function render(){
   if(!tabs.some(x=>x[0]===st.tab))st.tab=tabs[0][0];
   st.navDay=today();
   unplaceHd();const _navKey=st.canWrite+'|'+today()+'|'+(logoImg()?'L':'')+'|'+tabs.map(x=>x[0]).join(',');if($('#nav').dataset.k!==_navKey){$('#nav').dataset.k=_navKey;$('#nav').innerHTML=tabs.map(([k,i,l])=>`<button type='button' role='tab' data-a='tab' data-v='${k}' style='--h:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][0]};--h2:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][1]}' aria-selected='${st.tab===k}'><span>${i}</span>${l}</button>`).join('')+`<button type='button' class='deskonly' data-a='setgo' style='--h:210;--h2:230'><span>⚙</span>সেটিং</button><button type='button' class='deskonly' data-a='fs' style='--h:260;--h2:280'><span>⛶</span>ফুল স্ক্রিন</button><div class='deskonly logoslot' data-a='brand'>${logoImg()?`<img src='${esc(logoImg())}' alt='লোগো'>`:'<span>লোগো এখানে বসবে<br>(ছুঁয়ে দিন)</span>'}</div>`;navSlots()}else{$('#nav').querySelectorAll('button[data-a=tab]').forEach(b=>b.setAttribute('aria-selected',String(st.tab===b.dataset.v)))}
-  placeHd();renderAlerts();renderExtra();
+  placeHd();{const _hd=document.querySelector('header.hd');if(_hd)_hd.hidden=st.tab==='dk'}/* ২৮-১২-২০২৬ ইয়াছিন: শুধু দৈনিক খাতা পেজে উপরের আকরাম বাণিজ্য ভাণ্ডারসহ লেখা থাকবে না, অন্য পেজে আগের মতোই থাকবে */renderAlerts();renderExtra();
   for(const k of ['pos','dk','day','items','baki','chalan','dbill','memo','contacts','dash','hal','ghor','tag','calc'])$('#v-'+k).hidden=st.tab!==k;
   $('#newp').hidden=!st.canWrite;$('#newc').hidden=!st.canWrite;$('#newe').hidden=!st.canWrite;$('#arotBtn').hidden=!st.canWrite;
   {const setDL=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};if(window.__dlVer!==_dataVer){window.__dlVer=_dataVer;const nm=new Set([...groups().map(g=>g.name),...S.contacts.filter(c=>c.type==='customer').map(c=>c.name)]);setDL('#custs',[...nm].map(n=>`<option value='${esc(n)}'>`).join(''));setDL('#sups',S.contacts.filter(c=>c.type==='supplier').map(c=>`<option value='${esc(c.name)}'>`).join(''));setDL('#khs',groups('k').map(g=>`<option value='${esc(g.name)}'>`).join(''));setDL('#itemnames',S.products.map(p=>`<option value='${esc(p.name)}'>`).join(''))}}
@@ -1088,6 +1088,19 @@ function dkMjRaw(n,d){if(!DK_JER_MANUAL)return{mj:0,mjd:'',from:''};const j=dkJe
 function dkMj(n,d){const _ck='mj|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))return _dkCache.get(_ck);const _r=dkMjRaw(n,d);_dkCache.set(_ck,_r);return _r}
 async function dkJerSet(n,amt,date,from){const old=dkJerGet(n),dt=date||from;/* ২৩-১২-২০২৬: নতুন হাতে বসানো জের আগের জেরের সাথে যোগ হবে, বদলে যাবে না; একই অঙ্ক+তারিখ আবার বসালে দ্বিগুণ হবে না, খালি করলে সব সরবে */const val=amt>0?((old&&+old.amount===amt&&(old.date||old.from)===dt)?old:(()=>{const parts=old?[...dkJerParts(old),{amount:amt,date:dt,ts:Date.now()}]:[{amount:amt,date:dt,ts:Date.now()}];return{amount:r2(parts.reduce((a,p)=>a+(+p.amount||0),0)),date:parts.map(p=>p.date).sort().pop(),from:parts.map(p=>p.date).sort()[0],parts,ts:Date.now()}})()):null;const c=S.contacts.find(x=>x.type==='customer'&&x.name===n&&x.dkjer&&x.dkjer.amount!=null)||S.contacts.find(x=>x.type==='customer'&&x.name===n);if(c){const{id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,dkjer:val});c.dkjer=val}else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],dkjer:val,ts:Date.now()});try{const o=JSON.parse(localStorage.getItem('dkjer')||'{}');if(val)o[n]=val;else delete o[n];localStorage.setItem('dkjer',JSON.stringify(o))}catch(e){}dkCacheClear()}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.dkbaki==null)return;const raw=String(t.value||'').replace(/[০-৯]/g,ch=>'0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(ch)]).replace(/[^0-9.]/g,'');const v=raw===''? '':(parseFloat(raw)||0);t.value=v===''?'':v;dkBakiSet(t.dataset.dkbaki,t.dataset.d,v);if(typeof renderDk==='function')renderDk()});
+/* ২৮-১২-২০২৬ ইয়াছিন: দৈনিক খাতায় নাম সার্চ করলে ওই ব্যক্তির হিসাব যেখানে শেষ আপডেট হয়েছে, তারিখ যেটাই হোক, পাতা সেখানেই যাবে আর কার্ড সেখানেই দেখাবে। শেষ আপডেট ধরা হবে মাল/জমা/চালান/হাতে জের/ফিরিয়ে আনা—বাকি খাতার হিসাব নয় (আলাদা রাখার নিয়ম আগের মতোই) */
+let _dkLastC=null,_dkLastV=-1;
+function dkLastMap(){if(_dkLastC&&_dkLastV===_dataVer)return _dkLastC;const m=new Map(),td=today(),put=(n,d)=>{if(!n||n==='নগদ গ্রাহক'||!d||d>td)return;const k=dkNameKey(n),o=m.get(k);if(!o||d>o.d)m.set(k,{n,d});else if(d===o.d&&n.length>o.n.length)o.n=n};
+  for(const e of S.entries)if(e.g!=='k'&&dkOwnEntry(e))put(e.customer,e.date);
+  for(const mm of S.memos){if(mm.nodk)continue;for(const i of mm.items||[])put(mm.customer,i.date||mm.date);if((mm.paid||0)>0)put(mm.customer,mm.paidDate||mm.date)}
+  for(const r of S.running){if(!r.dk)continue;for(const i of r.lines||[])put(r.customer,i.date||r.date);for(const x of r.pays||[])put(r.customer,x.date);if(r.jdir==='owe'&&(r.lab>0||r.fare>0))put(r.customer,r.date)}
+  for(const c of S.contacts){if(c.type!=='customer')continue;if(c.dkjer&&c.dkjer.amount!=null)for(const p of dkJerParts(c.dkjer))put(c.name,p.date);for(const d of c.dkon||[])put(c.name,d);if(c.daily&&c.ts){const x=new Date(c.ts);put(c.name,x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}}
+  const jl=dkIdx().jerLocal;for(const n in jl)if(jl[n]&&jl[n].amount!=null)for(const p of dkJerParts(jl[n]))put(n,p.date);
+  const bk=dkBackMap();for(const n in bk)if(bk[n])put(n,bk[n].date);
+  _dkLastC=m;_dkLastV=_dataVer;return m}
+function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(!q)return false;const hits=[...dkLastMap().entries()].filter(([k])=>k.includes(q));const hit=hits.find(([k])=>k===q)||(hits.length===1?hits[0]:null);if(!hit)return false;const n=hit[1].n,d=hit[1].d;
+  if(st.dkd===d&&[...document.querySelectorAll('#dkpg .pk[data-dkname]')].some(c=>dkNameKey(c.dataset.dkname)===dkNameKey(n)))return false; /* ওই তারিখেই কার্ড আছে—দ্রুত ছাঁকাই যথেষ্ট, পেজ আবার সাজবে না */
+  st.dkd=dkClampD(d);st.dkGo=n;st.dkGoD=st.dkd;renderDk();return true}
 /* ২৪-১২-২০২৬: সার্চ বক্সের নাম মুছতে দেরি হচ্ছিল—পুরো পেজ আবার না সাজিয়ে কার্ডগুলো সাথে সাথে দেখানো/লুকানো হবে */
 function dkFilterFast(){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||c.dataset.dkname.toLowerCase().includes(q);c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(typeof fitDkSoon==='function')fitDkSoon()}
 function renderDk(){
@@ -1130,7 +1143,7 @@ function renderDk(){
   const q=(st.dkq||'').trim().toLowerCase();
   const mjN=S.contacts.filter(c=>c.type==='customer'&&c.dkjer&&!hid.has(c.name)&&dkMj(c.name,d).from===d).map(c=>c.name);
   const backN=Object.keys(dkBackMap()).filter(n=>dkBackMap()[n]&&dkBackMap()[n].date===d&&!hid.has(n)); /* ২৫-১২-২০২৬ মুন্না সলুয়া: ফিরিয়ে আনার কার্ড শুধু ফিরিয়ে আনার দিনেই আসবে; পরের দিন জের নিয়ে আবার আসবে না, ৫ দিন হলে তবেই অটো আসবে (২৪-১২ বিল, ২৫-১২ জের কার্ড এসেছিল) */const dkAll0=future?[]:[...new Set([...act,...rest,...auto,...mjN,...backN])];const dkSeenK=new Set(),dkAll=dkAll0.filter(n=>{const k=dkNameKey(n);if(dkSeenK.has(k))return false;dkSeenK.add(k);return true}); /* একই নাম দুই ঘরে থাকলে কার্ড/মোট দ্বিগুণ হবে না */if(!future&&st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);
-  /* ২৬-১২-২০২৬ অহেদ: আজ মাল/জমা/অন্য হিসাব নেই, শুধু আগের জের—এমন কার্ড পরের দিন আসবে না, ৫ দিন হলে তবেই অটো আসবে। সব পথেই এই নিয়ম: বিল/এন্ট্রি/চালানের তারিখ আজ হলেও, জের/লাল লেবেলে টাচ করলেও। আজ হাতে জের বসালে, আজ ফিরিয়ে আনলে বা আজ নতুন ক্রেতা যোগ করলে কার্ড আজই থাকবে */{const keep=new Set([...auto,...mjN,...backN,...rest]);for(let i=dkAll.length-1;i>=0;i--){const n=dkAll[i];if(keep.has(n))continue;const D=dkDay(n,d),P=dkPage(n,d);if(!D.rows.length&&!P.pay&&!P.oth&&(P.jer||P.mj))dkAll.splice(i,1)}}
+  /* ২৬-১২-২০২৬ অহেদ: আজ মাল/জমা/অন্য হিসাব নেই, শুধু আগের জের—এমন কার্ড পরের দিন আসবে না, ৫ দিন হলে তবেই অটো আসবে। সব পথেই এই নিয়ম: বিল/এন্ট্রি/চালানের তারিখ আজ হলেও, জের/লাল লেবেলে টাচ করলেও। আজ হাতে জের বসালে, আজ ফিরিয়ে আনলে বা আজ নতুন ক্রেতা যোগ করলে কার্ড আজই থাকবে */{const keep=new Set([...auto,...mjN,...backN,...rest,...(st.dkGo&&st.dkGoD===d?[st.dkGo]:[])]);for(let i=dkAll.length-1;i>=0;i--){const n=dkAll[i];if(keep.has(n))continue;const D=dkDay(n,d),P=dkPage(n,d);if(!D.rows.length&&!P.pay&&!P.oth&&(P.jer||P.mj))dkAll.splice(i,1)}}
   const dkMeta={};
   /* ২৬-১২-২০২৬ ইয়াছিন: যারা টাকা দেয়নি তারা উপরে থাকবে। ক্রম: জমা ছাড়া বাকি, আংশিক জমা বাকি, সামনে যাওয়া (তারিখে গেলো) বাকি, ফাঁকা কার্ড, সবার নিচে পরিশোধ/অগ্রিম। একই দলে বড় স্লিপ আগে, আগের ক্রম তারপর। */
   dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb),nx0=dkNext(n,d,P,act.includes(n)),fwd=grand>0&&!!(nx0&&nx0<=today());const tier=grand>0?(fwd?(P.pay>0?3:2):(P.pay>0?1:0)):(grand<0||P.pay>0?5:4);dkMeta[n]={tier,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
@@ -2665,7 +2678,7 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='dkdate'){if(t.value){st.dkd=dkClampD(t.value);openSheet(dkSheet())}}
   else if(t.id==='dkdate2'){if(t.value){st.dkGo='';st.dkd=dkClampD(t.value);renderDk()}}
-  else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';dkFilterFast()}
+  else if(t.id==='dkq'){st.dkq=t.value;if(!dkSearchGo()){st.dkGo='';dkFilterFast()}}
   else if(t.id==='sname'){st.cust=t.value}
   else if(t.id==='chname'){st.chname=t.value}
   else if(t.id==='cs1'){st.cs1=t.value;rafOnce('rb',renderRb)}
