@@ -1096,15 +1096,16 @@ function dkLastMap(){if(_dkLastC&&_dkLastV===_dataVer)return _dkLastC;const m=ne
   for(const e of S.entries)if(e.g!=='k'&&dkOwnEntry(e))put(e.customer,e.date);
   for(const mm of S.memos){if(mm.nodk)continue;for(const i of mm.items||[])put(mm.customer,i.date||mm.date);if((mm.paid||0)>0)put(mm.customer,mm.paidDate||mm.date)}
   for(const r of S.running){if(!r.dk)continue;for(const i of r.lines||[])put(r.customer,i.date||r.date);for(const x of r.pays||[])put(r.customer,x.date);if(r.jdir==='owe'&&(r.lab>0||r.fare>0))put(r.customer,r.date)}
-  for(const c of S.contacts){if(c.type!=='customer')continue;if(c.dkjer&&c.dkjer.amount!=null)for(const p of dkJerParts(c.dkjer))put(c.name,p.date);for(const d of c.dkon||[])put(c.name,d);if(c.daily&&c.ts){const x=new Date(c.ts);put(c.name,x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}}
+  for(const c of S.contacts){if(c.type!=='customer')continue;if(c.dkjer&&c.dkjer.amount!=null)for(const p of dkJerParts(c.dkjer))put(c.name,p.date);for(const d of c.dkon||[])put(c.name,d)}
   const jl=dkIdx().jerLocal;for(const n in jl)if(jl[n]&&jl[n].amount!=null)for(const p of dkJerParts(jl[n]))put(n,p.date);
   const bk=dkBackMap();for(const n in bk)if(bk[n])put(n,bk[n].date);
   _dkLastC=m;_dkLastV=_dataVer;return m}
-function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(!q)return false;const hits=[...dkLastMap().entries()].filter(([k])=>k.includes(q));const hit=hits.find(([k])=>k===q)||(hits.length===1?hits[0]:null);if(!hit)return false;const n=hit[1].n,d=hit[1].d;
+let _dkQT=null;function dkSearchSoon(){clearTimeout(_dkQT);_dkQT=setTimeout(()=>{if(st.tab==='dk'&&st.dkq)dkSearchGo()},650)} /* ২৮-১২-২০২৬ রাতে: লেখার মাঝখানে পেজ সাজালে রিদমিক আটকে যেত, আর শুধু প্রথম নাম লিখলে একই নামের অনেকে থাকায় পাতাই বদলাত না (২ নং কাজ হয়নি)। লেখা থামলে একবার যাবে, মিল থাকা নামগুলোর মধ্যে যার হিসাব সবার শেষে আপডেট হয়েছে তার তারিখেই যাবে */
+function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(q.length<2)return false;const hits=[...dkLastMap().entries()].filter(([k])=>k.includes(q)).sort((a,b)=>b[1].d<a[1].d?-1:b[1].d>a[1].d?1:0);const hit=hits.find(([k])=>k===q)||hits[0];if(!hit)return false;const n=hit[1].n,d=hit[1].d;
   if(st.dkd===d&&[...document.querySelectorAll('#dkpg .pk[data-dkname]')].some(c=>dkNameKey(c.dataset.dkname)===dkNameKey(n)))return false; /* ওই তারিখেই কার্ড আছে—দ্রুত ছাঁকাই যথেষ্ট, পেজ আবার সাজবে না */
   st.dkd=dkClampD(d);st.dkGo=n;st.dkGoD=st.dkd;renderDk();return true}
 /* ২৪-১২-২০২৬: সার্চ বক্সের নাম মুছতে দেরি হচ্ছিল—পুরো পেজ আবার না সাজিয়ে কার্ডগুলো সাথে সাথে দেখানো/লুকানো হবে */
-function dkFilterFast(){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||c.dataset.dkname.toLowerCase().includes(q);c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(typeof fitDkSoon==='function')fitDkSoon()}
+function dkFilterFast(){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||dkNameKey(c.dataset.dkname).includes(dkNameKey(q));c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(typeof fitDkSoon==='function')fitDkSoon()}
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
@@ -1124,7 +1125,7 @@ function renderDk(){
   const rest=S.contacts.filter(c=>c.type==='customer'&&c.daily&&(c.dkon||[]).includes(d)&&!act.includes(c.name)&&!auto.includes(c.name)&&!hid.has(c.name)).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'bn'));
   let due=0,visN=0;
   const blk=n=>{
-    const vis=(!q||n.toLowerCase().includes(q))&&(!st.dkGo||st.dkGoD!==d||n===st.dkGo);if(vis)visN++;
+    const vis=(!q||dkNameKey(n).includes(dkNameKey(q)))&&(!st.dkGo||st.dkGoD!==d||n===st.dkGo);if(vis)visN++;
     const D=dkDay(n,d),P=dkPage(n,d),sale=P.sale,isAct=act.includes(n),carried=auto.includes(n),tg=tgOn(n,d);
     const nm=`<div class='pkn'>${nmx(n)}</div>${staleMark('dk:'+n)||staleMark('c:'+n)}`;
     if(!P.jer&&!P.mj&&!P.oth&&!P.pay&&!D.rows.length)return `<div class='pk' data-a='dkblk' data-name='${esc(n)}' data-dkname='${esc(n)}' data-dkgrand='0' ${vis?'':"style='display:none'"} role='button' tabindex='0'>${nm}<div class='pkx'>আজ কিছু নেই</div>${tg>0?`<div class='pkx red'>⏰ তাগাদা ${money(tg)}</div>`:''}</div>`;
@@ -2720,7 +2721,7 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='dkdate'){if(t.value){st.dkd=dkClampD(t.value);openSheet(dkSheet())}}
   else if(t.id==='dkdate2'){if(t.value){st.dkGo='';st.dkd=dkClampD(t.value);renderDk()}}
-  else if(t.id==='dkq'){st.dkq=t.value;if(!dkSearchGo()){st.dkGo='';dkFilterFast()}}
+  else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';dkFilterFast();if(st.dkq.trim())dkSearchSoon();else clearTimeout(_dkQT)}
   else if(t.id==='sname'){st.cust=t.value}
   else if(t.id==='chname'){st.chname=t.value}
   else if(t.id==='cs1'){st.cs1=t.value;rafOnce('rb',renderRb)}
