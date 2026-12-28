@@ -624,9 +624,6 @@ body.kbd .sheetbar{bottom:calc(var(--kbv,0px) - 14px)}
   </section>
 
   <section id="v-tag" hidden>
-    <div class="rbp" id="tsr"><div class="rbt">📅 তারিখ অনুযায়ী দেখুন</div>
-      <div class="r2" style="margin-top:8px;display:flex;gap:8px;align-items:stretch"><button type="button" class="btn" data-a="tsday" data-v="-1" aria-label="আগের দিন" style="min-height:48px;min-width:48px;font-size:1.3rem">‹</button><input type="date" id="tsd" aria-label="তারিখ বাছুন" style="flex:1;min-width:0"><button type="button" class="btn" data-a="tsx" style="min-height:48px">সব দেখুন</button><button type="button" class="btn" data-a="tsday" data-v="1" aria-label="পরের দিন" style="min-height:48px;min-width:48px;font-size:1.3rem">›</button></div></div>
-    <div id="tsum"></div>
     <div class="rbp" id="tform"><div class="rbt">⏰ তাগাদা যোগ করুন</div>
       <input id="tn" list="custs" maxlength="80" placeholder="মানুষের নাম" autocomplete="off" style="margin-top:8px">
       <div class="r2" style="margin-top:8px"><input id="ta" inputmode="decimal" placeholder="টাকা" aria-label="টাকা"><input type="date" id="td" aria-label="তাগাদার তারিখ"></div>
@@ -634,6 +631,9 @@ body.kbd .sheetbar{bottom:calc(var(--kbv,0px) - 14px)}
       <label for="tph" class="btn full" style="margin-top:8px;text-align:center;display:block">📷 ছবি দিন</label><input type="file" id="tph" accept="image/*" hidden>
       <img id="tprev" alt="" style="display:none;width:100%;max-height:220px;object-fit:contain;margin-top:8px;border-radius:12px">
       <button type="button" class="btn full" data-a="xtag" style="margin-top:10px">তাগাদা যোগ করুন</button><div class="msg" id="tmsg" role="status"></div></div>
+    <div id="tsum"></div>
+    <div class="rbp" id="tsr"><div class="rbt">📅 তারিখ অনুযায়ী দেখুন</div>
+      <div class="r2" style="margin-top:8px;display:flex;gap:8px;align-items:stretch"><button type="button" class="btn" data-a="tsday" data-v="-1" aria-label="আগের দিন" style="min-height:48px;min-width:48px;font-size:1.3rem">‹</button><input type="date" id="tsd" aria-label="তারিখ বাছুন" style="flex:1;min-width:0"><button type="button" class="btn" data-a="tsx" style="min-height:48px">সব দেখুন</button><button type="button" class="btn" data-a="tsday" data-v="1" aria-label="পরের দিন" style="min-height:48px;min-width:48px;font-size:1.3rem">›</button></div></div>
     <div id="tlist"></div>
   </section>
 
@@ -915,7 +915,7 @@ function render(){
   if(!tabs.some(x=>x[0]===st.tab))st.tab=tabs[0][0];
   st.navDay=today();
   unplaceHd();const _navKey=st.canWrite+'|'+today()+'|'+(logoImg()?'L':'')+'|'+tabs.map(x=>x[0]).join(',');if($('#nav').dataset.k!==_navKey){$('#nav').dataset.k=_navKey;$('#nav').innerHTML=tabs.map(([k,i,l])=>`<button type='button' role='tab' data-a='tab' data-v='${k}' style='--h:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][0]};--h2:${({pos:[150,172],day:[215,238],dk:[45,62],items:[28,8],baki:[275,298],memo:[185,208],chalan:[95,118],dbill:[55,75],dash:[205,225],calc:[190,212],hal:[130,150],ghor:[20,40],tag:[40,60],contacts:[335,356]})[k][1]}' aria-selected='${st.tab===k}'><span>${i}</span>${l}</button>`).join('')+`<button type='button' class='deskonly' data-a='setgo' style='--h:210;--h2:230'><span>⚙</span>সেটিং</button><button type='button' class='deskonly' data-a='fs' style='--h:260;--h2:280'><span>⛶</span>ফুল স্ক্রিন</button><div class='deskonly logoslot' data-a='brand'>${logoImg()?`<img src='${esc(logoImg())}' alt='লোগো'>`:'<span>লোগো এখানে বসবে<br>(ছুঁয়ে দিন)</span>'}</div>`;navSlots()}else{$('#nav').querySelectorAll('button[data-a=tab]').forEach(b=>b.setAttribute('aria-selected',String(st.tab===b.dataset.v)))}
-  placeHd();{const _hd=document.querySelector('header.hd');if(_hd)_hd.hidden=st.tab==='dk'}/* ২৮-১২-২০২৬ ইয়াছিন: শুধু দৈনিক খাতা পেজে উপরের আকরাম বাণিজ্য ভাণ্ডারসহ লেখা থাকবে না, অন্য পেজে আগের মতোই থাকবে */renderAlerts();renderExtra();
+  placeHd();{const _hd=document.querySelector('header.hd');if(_hd)_hd.hidden=(st.tab==='dk'||st.tab==='tag')}/* ২৮-১২-২০২৬ ইয়াছিন: শুধু দৈনিক খাতা পেজে উপরের আকরাম বাণিজ্য ভাণ্ডারসহ লেখা থাকবে না, অন্য পেজে আগের মতোই থাকবে */renderAlerts();renderExtra();
   for(const k of ['pos','dk','day','items','baki','chalan','dbill','memo','contacts','dash','hal','ghor','tag','calc'])$('#v-'+k).hidden=st.tab!==k;
   $('#newp').hidden=!st.canWrite;$('#newc').hidden=!st.canWrite;$('#newe').hidden=!st.canWrite;$('#arotBtn').hidden=!st.canWrite;
   {const setDL=(id,h)=>{const e=$(id);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};if(window.__dlVer!==_dataVer){window.__dlVer=_dataVer;const nm=new Set([...groups().map(g=>g.name),...S.contacts.filter(c=>c.type==='customer').map(c=>c.name)]);setDL('#custs',[...nm].map(n=>`<option value='${esc(n)}'>`).join(''));setDL('#sups',S.contacts.filter(c=>c.type==='supplier').map(c=>`<option value='${esc(c.name)}'>`).join(''));setDL('#khs',groups('k').map(g=>`<option value='${esc(g.name)}'>`).join(''));setDL('#itemnames',S.products.map(p=>`<option value='${esc(p.name)}'>`).join(''))}}
