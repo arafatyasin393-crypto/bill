@@ -1655,7 +1655,7 @@ function renderGhor(){
 }
 const tgRest=t=>Math.max(0,r2((t.amount||0)-(t.paid||0)));
 function renderTag(){
-  const T=today(),dq=st.tsd||'';
+  const T=today();if(!st.tsd)st.tsd=T;const dq=st.tsd;
   const all=S.tagada.slice().sort((x,y)=>(tgRest(x)>0?0:1)-(tgRest(y)>0?0:1)||((x.date||'')<(y.date||'')?-1:1));
   $('#tform').hidden=!st.canWrite;
   const ti=$('#tsd');if(ti&&ti.value!==dq)ti.value=dq;
@@ -1665,7 +1665,7 @@ function renderTag(){
   const hd=dq?`<div class='mu' style='margin:12px 0 0'><b>⏰ ${esc(fdate(dq))} তারিখের তাগাদা (${bnn.format(S.tagada.filter(t=>t.date===dq).length)} টি)</b></div>`:'';
   const a=dq?all.filter(t=>t.date===dq):all;
   $('#tlist').innerHTML=hd+(a.length?a.map(t=>{if(t.pic)return `<div class='card' style='padding:12px;margin-top:12px'><img src='${esc(t.photo)}' alt='ছবি' data-a='xpho' data-id='${esc(t.id)}' style='width:100%;max-height:260px;object-fit:contain;border-radius:10px;cursor:pointer'><div class='mu' style='margin-top:6px'>📅 ${esc(fdate(t.date))}${t.note?' • '+esc(t.note):''}</div>${st.canWrite?`<div style='margin-top:8px'>${xDel('tagada',t.id)}</div>`:''}</div>`;const rest=tgRest(t),paid=r2(t.paid||0),late=rest>0&&(t.date||'')<T;
-  return `<div class='card' style='padding:12px;margin-top:12px'><div class='xr' style='border:0;padding:0'><span>${t.photo?`<img src='${esc(t.photo)}' alt='ছবি' data-a='xpho' data-id='${esc(t.id)}' style='width:64px;height:64px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:8px;cursor:pointer'>`:''}<b>${esc(t.name)}</b></span><b>${rest>0?'বাকি '+money(rest):'✅ পরিশোধ'}</b></div>${paid>0?`<div class='xr' style='border:0;padding:2px 0;color:#0b6e2d'><span>জমা পেয়েছি</span><b>${money(paid)}</b></div>`:`<div class='xr' style='border:0;padding:2px 0'><span>তাগাদা</span><b>${money(t.amount)}</b></div>`}${(t.pays||[]).map((x,xi)=>`<div class='mu' style='padding-left:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap'><button type='button' class='lnk' data-a='tgdk' data-d='${esc(x.date)}' data-name='${esc(x.name||t.name)}' style='min-height:40px;text-align:left'>• ${esc(fdate(x.date))}: ${money(x.amount)} (দৈনিক খাতায় জমা ✓) ›</button>${st.canWrite?`<button type='button' class='lnk${st.tgArm===t.id+':'+xi?' arm':''}' data-a='tgpdel' data-id='${esc(t.id)}' data-n='${xi}' style='min-height:40px;color:#b3261e'>${st.tgArm===t.id+':'+xi?'নিশ্চিত, জমা ডিলিট':'জমা ডিলিট'}</button>`:''}</div>`).join('')}<div class='mu' style='margin-top:4px;${late?'color:#e11d48;font-weight:700':''}'>⏰ ${esc(fdate(t.date))}${late?' (দিন পার হয়েছে)':''}${t.note?' • '+esc(t.note):''}</div>${st.canWrite?`<div style='display:flex;gap:10px;margin-top:8px;flex-wrap:wrap'>${rest>0?`<button type='button' class='btn' data-a='xtgot' data-id='${esc(t.id)}'>জমা (${money(rest)})</button>`:''}</div>`:''}</div>`}).join(''):`<div class='empty'>${dq?'এই তারিখে কিছু নেই।':'এখনো কোনো তাগাদা যোগ হয়নি।'}</div>`);
+  return `<div class='card' style='padding:12px;margin-top:12px'><div class='xr' style='border:0;padding:0'><span>${t.photo?`<img src='${esc(t.photo)}' alt='ছবি' data-a='xpho' data-id='${esc(t.id)}' style='width:64px;height:64px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:8px;cursor:pointer'>`:''}<b>${esc(t.name)}</b></span><b>${rest>0?'বাকি '+money(rest):'✅ পরিশোধ'}</b></div>${paid>0?`<div class='xr' style='border:0;padding:2px 0;color:#0b6e2d'><span>জমা পেয়েছি</span><b>${money(paid)}</b></div>`:`<div class='xr' style='border:0;padding:2px 0'><span>তাগাদা</span><b>${money(t.amount)}</b></div>`}${(t.pays||[]).map((x,xi)=>`<div class='mu' style='padding-left:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap'><button type='button' class='lnk' data-a='tgdk' data-d='${esc(x.date)}' data-name='${esc(x.name||t.name)}' style='min-height:40px;text-align:left'>• ${esc(fdate(x.date))}: ${money(x.amount)} (দৈনিক খাতায় জমা ✓) ›</button>${st.canWrite?`<button type='button' class='lnk${st.tgArm===t.id+':'+xi?' arm':''}' data-a='tgpdel' data-id='${esc(t.id)}' data-n='${xi}' style='min-height:40px;color:#b3261e'>${st.tgArm===t.id+':'+xi?'নিশ্চিত, জমা ডিলিট':'জমা ডিলিট'}</button>`:''}</div>`).join('')}<div class='mu' style='margin-top:4px;${late?'color:#e11d48;font-weight:700':''}'>⏰ ${esc(fdate(t.date))}${late?' (দিন পার হয়েছে)':''}${t.note?' • '+esc(t.note):''}</div>${st.canWrite?`<div style='display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center'>${rest>0?`<button type='button' class='btn' data-a='xtgot' data-id='${esc(t.id)}'>জমা (${money(rest)})</button>`:''}<button type='button' class='lnk${st.tgArm==='del:'+t.id?' arm':''}' data-a='tgdel' data-id='${esc(t.id)}' style='min-height:44px;color:#b3261e'>${st.tgArm==='del:'+t.id?'নিশ্চিত ডিলিট':'ডিলিট'}</button></div>`:''}</div>`}).join(''):`<div class='empty'>${dq?'এই তারিখে কিছু নেই।':'এখনো কোনো তাগাদা যোগ হয়নি।'}</div>`);
 }
 function renderExtra(){
   const t=st.tab;
@@ -1727,7 +1727,7 @@ async function tgQuick(id){
   st.tgBusy=false;renderTag();
 }
 async function tgAll(){
-  if(st.tgBusy)return;const dq=st.tsd||'',dt=dq||today();
+  if(st.tgBusy)return;const dq=st.tsd||today(),dt=dq;
   const ids=S.tagada.filter(t=>!t.pic&&tgRest(t)>0&&(!dq||t.date===dq)).map(t=>t.id);
   if(!ids.length)return;st.tgBusy=true;st.tgMsg='';renderTag();
   let sum=0,cnt=0,err='';
@@ -1748,6 +1748,16 @@ async function tgPayDel(id,xi){
     await col.tagada.doc(t.id).set({...d1,paid:r2(pays.reduce((a0,p)=>a0+(p.amount||0),0)),pays});
     st.tgMsg='✓ '+(x.name||t.name)+' — '+money(x.amount)+' জমা ডিলিট হয়েছে ('+fdate(x.date)+'), দৈনিক খাতা থেকেও সরেছে।';
   }catch(e){st.tgMsg='জমা ডিলিট হয়নি: '+((e&&e.message)||e)}
+  renderTag();
+}
+async function tgEntryDel(id){
+  const t=S.tagada.find(x=>x.id===id);if(!t)return;
+  const k='del:'+id;if(st.tgArm!==k){st.tgArm=k;renderTag();return}st.tgArm='';
+  try{
+    for(const x of (t.pays||[])){let eid=x.eid||'';if(!eid){const cand=S.entries.find(e=>e.tgId===id&&e.date===x.date&&r2(e.amount||0)===r2(x.amount||0));eid=cand?cand.id:''}if(eid)await col.entries.doc(eid).delete()}
+    await col.tagada.doc(id).delete();
+    st.tgMsg='✓ '+(t.name||'তাগাদা')+' ডিলিট হয়েছে।';
+  }catch(e){st.tgMsg='ডিলিট হয়নি: '+((e&&e.message)||e)}
   renderTag();
 }
 async function xDelDo(c,id){const k=c+id;if(st.xarm!==k){st.xarm=k;renderExtra();return}st.xarm='';try{await col[c].doc(id).delete()}catch(e){}}
@@ -2646,10 +2656,11 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
   else if(a==='lgrm'){col.brand.doc('main').delete().then(()=>openSheet(brandSheet())).catch(()=>{})}
   else if(a==='brsave'){const a1=$('#arotIn1'),a2=$('#arotIn2');if(a1&&a2){a1.value=$('#bri1').value;a2.value=$('#bri2').value;$('#arotF').requestSubmit();fmsg('#brmsg','✓ নম্বর রাখা হয়েছে','ok')}}
   else if(a==='ck')calcKey(b.dataset.k);
-  else if(a==='tsx'){st.tsd='';st.tgMsg='';renderTag()}
+  else if(a==='tsx'){st.tsd=today();st.tgMsg='';renderTag()}
   else if(a==='tsday'){const base=st.tsd||today();const x=new Date(base+'T00:00:00');x.setDate(x.getDate()+(+b.dataset.v||0));st.tsd=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');st.tgMsg='';renderTag()}
   else if(a==='tgall'){await tgAll()}
   else if(a==='tgpdel'){await tgPayDel(b.dataset.id,+b.dataset.n)}
+  else if(a==='tgdel')tgEntryDel(id);
   else if(a==='cprint')calcPrint();
   else if(a==='cimg')calcImg();
   else if(a==='ctclr'){st.calc={e:'',t:[],done:false};renderCalc()}
@@ -2949,7 +2960,7 @@ document.addEventListener('click',e=>{if(swiped&&Date.now()-swiped<450){swiped=0
 #albadge[hidden]{display:none}
 @media (min-width:700px){.nav .hd #albadge{top:auto;bottom:8px;right:8px;min-width:28px;height:28px}}</style>
 <script src="layer2.js?v=20251220-8"></script>
-<style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
+<style id='tagfix'>html,body{overflow-x:clip;max-width:100%}#v-tag{overflow-x:clip;max-width:100%}#v-tag .btn{white-space:normal;max-width:100%;overflow-wrap:break-word}#v-tag .r2>*{min-width:0}#tsr .btn{padding:0 10px}</style><style id='datefix'>input[type='date']{font-size:13px!important;padding:6px 6px!important;min-height:40px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;letter-spacing:-.3px}.r2>*{min-width:0}.r2 input{min-width:0;max-width:100%;box-sizing:border-box}</style>
 <style id='fullfix'>/* ২০-১২-২০২৬: বিক্রি/চালান/তারিখ সহ বিলের তালিকা ফুল স্ক্রিন */.sh:has(#sum),.sh:has(#csum),.sh:has(#dsum){height:100dvh!important;max-height:100dvh!important;border-radius:0!important}</style>
 <style id='topfix'>/* মোট টাকা একেবারে উপরে, চালান লেখা ঢাকা, × দেখা যাবে */.topfix{position:sticky;top:0;z-index:40;background:var(--bg);margin:0 -14px 4px;padding:6px 14px 0}.topfix .sh-h{position:static!important;margin:0!important;padding:6px 0 4px!important;min-height:48px}.topfix #csum.sumtop,.topfix #dsum.sumtop{position:static!important;margin:0!important}.topfix:has(#csum) .sh-h{justify-content:flex-end!important;min-height:44px!important;padding:0!important}.topfix:has(#csum) .sh-h b{display:none!important}</style>
 <style id='shxfix'>.sh{padding-top:0!important;max-height:94dvh!important}.sh-h{position:sticky!important;top:0!important;z-index:40!important;background:var(--bg)!important;margin:0 -14px 4px!important;padding:8px 14px 4px!important;min-height:56px;box-sizing:border-box}.sh-h .x{flex:0 0 auto!important}#csum.sumtop,#dsum.sumtop{top:60px!important;z-index:6!important}.sh:has(#sum){padding-top:49px!important}.sh:has(#sum) #sum{top:60px!important;z-index:6!important}</style>
