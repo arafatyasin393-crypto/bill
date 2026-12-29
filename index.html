@@ -735,7 +735,7 @@ const money=n=>'৳ '+nf.format(n);
 const collectorName=()=>{try{const v=(localStorage.getItem('jomaByName')||'').trim();if(v)return v}catch(e){}try{const m=document.cookie.match(/(?:^|; )jomaByName=([^;]*)/);return m?decodeURIComponent(m[1]).trim():''}catch(e){return ''}};
 const setCollector=v=>{v=String(v||'').trim().replace(/\s+/g,' ');if(v){try{localStorage.setItem('jomaByName',v)}catch(e){}try{document.cookie='jomaByName='+encodeURIComponent(v)+'; max-age=31536000; path=/; SameSite=Lax'}catch(e){}}return v};
 const needCollector=()=>{let v=collectorName();if(v)return v;try{v=prompt('এই ফোনের নাম লিখুন — যেমন ইয়াছিন বা কামরান (একবারই, এই ফোনে সেভ থাকবে)।','')||''}catch(e){v=''}return setCollector(v)};
-const byTxt=x=>{let v=x&&(x.by||x.paidBy);if(!v&&x&&typeof S!=='undefined'){for(const t of S.tagada||[]){const p=(t.pays||[]).find(p=>p.by&&((x.id&&p.eid===x.id)||(x.tgId&&x.tgId===t.id&&p.date===(x.date||'')&&Math.round((p.amount||0)*100)===Math.round((x.amount||0)*100))));if(p){v=p.by;break}}}if(!v)v=collectorName();return v?('ফোন: '+v):'ফোন: জানা নেই'};
+const byTxt=x=>{let v=x&&(x.by||x.paidBy);if(!v&&x&&typeof S!=='undefined'){for(const t of S.tagada||[]){const p=(t.pays||[]).find(p=>p.by&&((x.id&&p.eid===x.id)||(x.tgId&&x.tgId===t.id&&p.date===(x.date||'')&&Math.round((p.amount||0)*100)===Math.round((x.amount||0)*100))));if(p){v=p.by;break}}}return v?('ফোন: '+v):'ফোন: জানা নেই'};
 /* ২৯-১২-২০২৬: ফোনের নাম লিখলেই সাথে সাথে এই ফোনে সেভ, জমা না দিলেও হারাবে না */
 document.addEventListener('input',ev=>{const f=ev.target;if(f&&(f.id==='dkby'||f.id==='tgby'||f.id==='setby'))setCollector(f.value)});
 document.addEventListener('change',ev=>{const f=ev.target;if(f&&(f.id==='dkby'||f.id==='tgby'||f.id==='setby'))setCollector(f.value)});
