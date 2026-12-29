@@ -964,6 +964,15 @@ const DK_JER_CUT='2026-12-18';
 /* ২৩-১২-২০২৬ ইয়াছিন: বাকি খাতার হিসাব দৈনিক খাতায় আসবে না, তিনি না বলা পর্যন্ত (DK_BAKI_SEP=false করলেই আগের মতো); দৈনিক খাতার নিজের জমা (dk চিহ্ন / নোট 'জমা', বিলের এন্ট্রি নয়) শুধু থাকবে */
 const DK_BAKI_SEP=true;
 const dkOwnEntry=e=>!DK_BAKI_SEP||e.dk===1||(!e.mid&&e.type==='pay'&&e.note==='জমা');
+/* ২৯-১২-২০২৬ সইদুল কুটিপাড়া: তাগাদায় জমা ১,০০০ হয়েছে বাট দৈনিক খাতায় যোগ হয়নি। তাগাদার জমার এন্ট্রি কোনো কারণে না থাকলে/নামে না মিললে ওই জমা তাগাদা থেকেই দৈনিক খাতায় যোগ হবে; এন্ট্রি থাকলে দ্বিগুণ নয় (eid/tgId/একই তারিখ-অঙ্কের এন্ট্রি একবার করে মিলিয়ে) */
+function dkTgPays(n){const k=dkNameKey(n),es=(dkIdx().E.get(k)||[]).filter(e=>e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'),used=new Set(),out=[];
+  for(const t of S.tagada||[])for(const x of t.pays||[]){if(dkNameKey(x.name||t.name)!==k||!(x.amount>0))continue;
+    let hit=x.eid?es.find(e=>e.id===x.eid&&!used.has(e.id)):null;
+    if(!hit)hit=es.find(e=>!used.has(e.id)&&e.tgId===t.id&&(e.date||'')===x.date&&r2(eff(e))===r2(x.amount));
+    if(!hit)hit=es.find(e=>!used.has(e.id)&&(e.date||'')===x.date&&r2(eff(e))===r2(x.amount));
+    if(hit){used.add(hit.id);continue}
+    out.push({date:x.date||'',amount:r2(x.amount),name:x.name||t.name,tgId:t.id})}
+  return out}
 function dkPage(n,d){const _ck='page|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))return _dkCache.get(_ck);
   let jer=0,jd='',pay=0,oth=0,next='';
   const cut=DK_JER_CUT||''; /* ২৩-১২-২০২৬: ১৮ তারিখের আগের হিসাব/জের বাকি খাতা থেকে দৈনিক খাতায় আসবে না, শুধু হাতে বসানো জের বসবে */
@@ -972,6 +981,7 @@ function dkPage(n,d){const _ck='page|'+dkNameKey(n)+'|'+d;if(_dkCache.has(_ck))r
     if(ed<d){if(!cut||ed>=cut){jer=r2(jer+v);if(ed>jd)jd=ed}}
     else if(ed===d){if(e.type==='pay')pay=r2(pay+eff(e));else if(!e.mid&&ed>=cut)oth=r2(oth+v)}
     else if(!next||ed<next)next=ed}
+  for(const x of dkTgPays(n)){const ed=x.date||'';if(ed<d){if(!cut||ed>=cut){jer=r2(jer-x.amount);if(ed>jd)jd=ed}}else if(ed===d)pay=r2(pay+x.amount);else if(ed&&(!next||ed<next))next=ed}
   for(const m of dkIdx().M.get(dkNameKey(n))||[]){if(m.nodk||led.has(m.id))continue;
     for(const i of (m.items||[])){const id=i.date||m.date||'';if(!id)continue;if(id<d){if(!cut||id>=cut){jer=r2(jer+lineAmt(i,memoOwe(m)));if(id>jd)jd=id}}else if(id>d&&(!next||id<next))next=id}
     if((m.paid||0)>0){const pd=m.paidDate||m.date||'';if(pd===d)pay=r2(pay+m.paid);else if(pd&&pd<d&&(!cut||pd>=cut)){jer=r2(jer-m.paid);if(pd>jd)jd=pd}else if(pd>d&&(!next||pd<next))next=pd}}
@@ -989,6 +999,7 @@ const dkJerOne=P=>({amt:r2((P.jer||0)+(P.mj||0)),date:[P.jd,P.mjd].filter(Boolea
    শেষ জমার তারিখ থেকে স্লিপের তারিখ পর্যন্ত মাল দেখাবে; জের = ওই জমার পর বাকি থাকা আগের টাকা, তাই মোট/বাকি আগের হিসাবেই মিলবে, দ্বিগুণ যোগ হবে না। শুধু স্লিপ বদলালো, কার্ড/শিট আগের মতোই। */
 function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=dkIdx().led;let a='';const norm=x=>{x=String(x||'').trim();const m=x.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):x.slice(0,10)};const see=x0=>{const x=norm(x0);if(x&&x<d&&(!cut||x>=cut)&&x>a)a=x}; /* আজকের জমা স্লিপের নিচে যাবে, সীমানা হবে আগের শেষ জমা। ২৫-১২-২০২৬: ১,২০০ জমার আগের হিসাব আবার এসেছিল—তারিখের বানান ভিন্ন হলেও (২১/১২/২০২৬) সীমানা ধরবে */
   for(const e of dkIdx().E.get(dkNameKey(n))||[]){if(e.g!=='k'&&dkOwnEntry(e)&&e.type==='pay'&&eff(e)>0)see(e.date||'')}
+  for(const x of dkTgPays(n))see(x.date||'');
   for(const m of dkIdx().M.get(dkNameKey(n))||[]){if(!m.nodk&&!led.has(m.id)&&(m.paid||0)>0)see(m.paidDate||m.date||'')}
   for(const r of dkIdx().R.get(dkNameKey(n))||[]){if(r.dk)for(const x of (r.pays||[]))if(x.amount>0)see(x.date||'')}
   return a}
@@ -1002,6 +1013,7 @@ function dkBlockHTML(n,d){
   for(const e of dkIdx().E.get(dkNameKey(n))||[]){const ed=e.date||'';if(e.g==='k'||!dkOwnEntry(e))continue;
     if(e.type==='pay'){if(ed<d&&ed>=start)line(ed,'জমা',-eff(e))}
     else if(ed<=d&&ed>=start){if(e.mid&&(ed===d||(e.type==='sale'&&(mm=dkIdx().memoById.get(e.mid))&&!mm.nodk)))continue;line(ed,e.type==='gave'?'আমরা দিলাম':(e.note&&e.note!=='জমা'?e.note:'অন্যান্য'),sgn(e.type)*eff(e))}}
+  for(const x of dkTgPays(n)){if(x.date<d&&x.date>=start)line(x.date,'জমা',-x.amount)}
   for(const m of dkIdx().M.get(dkNameKey(n))||[]){if(m.nodk||led.has(m.id)||!(m.paid>0))continue;const pd=m.paidDate||m.date||'';if(pd<d&&pd>=start)line(pd,'জমা',-m.paid)}
   for(const r of dkIdx().R.get(dkNameKey(n))||[]){if(!r.dk)continue;const rd=r.date||'';
     for(const x of (r.pays||[]))if(x.date<d&&x.date>=start)line(x.date,'জমা',-x.amount);
@@ -1047,7 +1059,7 @@ async function dkUnhide(nm,dd){/* আগের পাওনার বিল ল�
 async function dkRestore(nm,dd){/* ২৪-১২-২০২৬ মুন্না সলুয়া: ফিরিয়ে আনুন চাপলে ফুল হিসাবসহ কার্ড আসবে। আগে ফোনে চিহ্ন বসবে (সিঙ্কে পুরনো সরানো-চিহ্ন ফিরলেও লুকাবে না), তারপর অনলাইনে; একটা ঘরের লেখা আটকালেও বাকিগুলো হবে */dd=dd||today();const cs=S.contacts.filter(x=>x.type==='customer'&&dkNameKey(x.name)===dkNameKey(nm));const offDates=new Set([dd]);for(const c of cs){if(c.dkoff&&c.dkoff.date)offDates.add(c.dkoff.date);for(const z of (c.dkhide||[]))offDates.add(z)}try{const o=JSON.parse(localStorage.getItem('dkoff')||'{}');for(const k in o)if(dkNameKey(k)===dkNameKey(nm)&&o[k]&&o[k].date)offDates.add(o[k].date)}catch(e){}try{const b=dkBackMap();b[nm]={date:dd,ts:Date.now()};localStorage.setItem('dkback',JSON.stringify(b));const o=JSON.parse(localStorage.getItem('dkoff')||'{}');for(const k of Object.keys(o))if(dkNameKey(k)===dkNameKey(nm))delete o[k];localStorage.setItem('dkoff',JSON.stringify(o));for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('dkhide:')){const ar=JSON.parse(localStorage.getItem(k)||'[]');const na=ar.filter(x=>dkNameKey(x)!==dkNameKey(nm));if(na.length!==ar.length)localStorage.setItem(k,JSON.stringify(na))}}}catch(e){}const upd=c=>{c.daily=true;c.dkoff=null;c.dkhide=(c.dkhide||[]).filter(z=>!offDates.has(z));c.dkon=[...(c.dkon||[]).filter(z=>z!==dd),dd]};if(cs.length){const jobs=cs.map(c=>{upd(c);const {id:_i,...d0}=c;try{return col.contacts.doc(c.id).set({...d0,daily:true,dkoff:null,dkhide:c.dkhide,dkon:c.dkon})}catch(e){return Promise.resolve()}});Promise.allSettled(jobs).catch(()=>{})}else{const nc={type:'customer',name:nm,phone:'',address:'',daily:true,items:[],dkoff:null,dkhide:[],dkon:[dd],ts:Date.now()};S.contacts.push({...nc,id:'local-'+Date.now()});try{col.contacts.add(nc).then(ref=>{if(ref&&ref.id){const lc=S.contacts.find(x=>x.name===nm&&String(x.id).startsWith('local-'));if(lc)lc.id=ref.id}}).catch(()=>{})}catch(e){}}}
 function dkNext(n,d,P,isAct){const _ck='next|'+dkNameKey(n)+'|'+d+'|'+(isAct?1:0);if(_dkCache.has(_ck))return _dkCache.get(_ck);const _r=dkNextRaw(n,d,P,isAct);_dkCache.set(_ck,_r);return _r}
 /* ২৮-১২-২০২৬ আরিফ ব্যাকারি: হাতে জের ১৪ ডিসে ৯,০৪০, কার্ডে লেখা ২৪ ডিসে তারিখে গেলো, বাট ২৪ তারিখে কার্ড আসেনি—শুধু হাতে জের থাকলে নামটা অটো-কার্ডের তালিকাতেই ঢুকত না। লেবেল আর কার্ড আসা এখন একই নিয়মে মিলবে */
-function dkActOn(n,d){const k=dkNameKey(n);return (dkIdx().E.get(k)||[]).some(e=>e.g!=='k'&&dkOwnEntry(e)&&(e.date||'')===d)||(dkIdx().M.get(k)||[]).some(m=>!m.nodk&&(m.items||[]).some(i=>(i.date||m.date)===d))||(dkIdx().R.get(k)||[]).some(r=>r.dk&&(r.lines||[]).some(i=>(i.date||r.date)===d))||dkMj(n,d).from===d}
+function dkActOn(n,d){const k=dkNameKey(n);return (dkIdx().E.get(k)||[]).some(e=>e.g!=='k'&&dkOwnEntry(e)&&(e.date||'')===d)||(dkIdx().M.get(k)||[]).some(m=>!m.nodk&&(m.items||[]).some(i=>(i.date||m.date)===d))||(dkIdx().R.get(k)||[]).some(r=>r.dk&&(r.lines||[]).some(i=>(i.date||r.date)===d))||dkMj(n,d).from===d||dkTgPays(n).some(x=>x.date===d)}
 function dkShowsOn(n,d){if(dkHid(d).has(n))return false;const c=S.contacts.find(x=>x.type==='customer'&&x.daily&&x.name===n&&(x.dkon||[]).includes(d));return !!c||dkActOn(n,d)||dkAuto(n,d)}
 function dkNextRaw(n,d,P,isAct){
   if(!(P.end>0))return P.next||'';
@@ -1094,6 +1106,7 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.d
 let _dkLastC=null,_dkLastV=-1;
 function dkLastMap(){if(_dkLastC&&_dkLastV===_dataVer)return _dkLastC;const m=new Map(),td=today(),put=(n,d)=>{if(!n||n==='নগদ গ্রাহক'||!d||d>td)return;const k=dkNameKey(n),o=m.get(k);if(!o||d>o.d)m.set(k,{n,d});else if(d===o.d&&n.length>o.n.length)o.n=n};
   for(const e of S.entries)if(e.g!=='k'&&dkOwnEntry(e))put(e.customer,e.date);
+  for(const t of S.tagada||[])for(const x of t.pays||[])put(x.name||t.name,x.date);
   for(const mm of S.memos){if(mm.nodk)continue;for(const i of mm.items||[])put(mm.customer,i.date||mm.date);if((mm.paid||0)>0)put(mm.customer,mm.paidDate||mm.date)}
   for(const r of S.running){if(!r.dk)continue;for(const i of r.lines||[])put(r.customer,i.date||r.date);for(const x of r.pays||[])put(r.customer,x.date);if(r.jdir==='owe'&&(r.lab>0||r.fare>0))put(r.customer,r.date)}
   for(const c of S.contacts){if(c.type!=='customer')continue;if(c.dkjer&&c.dkjer.amount!=null)for(const p of dkJerParts(c.dkjer))put(c.name,p.date);for(const d of c.dkon||[])put(c.name,d)}
@@ -1113,6 +1126,7 @@ function renderDk(){
   const future=false; /* ২৩-১২-২০২৬: সামনের তারিখের কার্ড ওই তারিখ আসার আগে দেখাবে না; সামনে গেলে পাতা ফাঁকা */
   const first={},allN=new Set();
   /* ২৬-১২-২০২৬ অহেদ চানপুর: মাল গতকাল (২৫ ডিসে) নেওয়া, আজ (২৬ ডিসে) জের কার্ড চলে এসেছিল। বিলের তারিখ আজ হলেও মালের তারিখ গতকাল হলে আজকের কার্ড হবে না—মাল/লাইনের তারিখই ধরবে */for(const e of S.entries)if(e.g!=='k'&&e.customer&&dkOwnEntry(e)){allN.add(e.customer);if((e.date||'')===d)first[e.customer]=Math.min(first[e.customer]||1e15,e.ts||1e14)}
+  for(const t of S.tagada||[])for(const x of t.pays||[]){const nm=x.name||t.name;if(nm){allN.add(nm);if(x.date===d)first[nm]=Math.min(first[nm]||1e15,1e14)}}
   for(const m of S.memos)if(m.customer){allN.add(m.customer);if(!m.nodk&&(m.items||[]).some(i=>(i.date||m.date)===d))first[m.customer]=Math.min(first[m.customer]||1e15,m.ts||1e14)}
   for(const r of S.running)if(r.customer&&r.dk){allN.add(r.customer);if((r.lines||[]).some(i=>(i.date||r.date)===d))first[r.customer]=Math.min(first[r.customer]||1e15,r.ts||1e14)}
   /* ২৮-১২-২০২৬ আরিফ ব্যাকারি: শুধু হাতে জের (১৪ ডিসে ৯,০৪০) থাকলে নাম অটো-কার্ডের তালিকায় ঢুকত না, তাই ৫ দিনে (২৪ ডিসে) কার্ড আসেনি অথচ লেবেল বলছিল গেলো। হাতে জেরের নামও তালিকায় থাকবে; জেরের তারিখ আজ হলে কার্ড আজই থাকবে */
@@ -1167,6 +1181,7 @@ function dkPaySheet(n,d){
   const ledP=new Set(S.entries.filter(e=>e.mid&&dkOwnEntry(e)).map(e=>e.mid));
   const pays=[...S.entries.filter(e=>e.customer===n&&e.g!=='k'&&dkOwnEntry(e)&&(e.date||'')===d&&e.type==='pay'),
     ...S.memos.filter(m=>m.customer===n&&!m.nodk&&!ledP.has(m.id)&&(m.paid||0)>0&&(m.paidDate||m.date)===d).map(m=>({date:d,amount:m.paid,note:'বিলের জমা',ts:m.ts||0})),
+    ...dkTgPays(n).filter(x=>x.date===d).map(x=>({date:d,amount:x.amount,note:'তাগাদার জমা',ts:0})),
     ...S.running.filter(r=>r.customer===n&&r.dk).flatMap(r=>(r.pays||[]).filter(x=>x.date===d).map(x=>({date:d,amount:x.amount,note:'চালানের জমা',ts:x.ts||r.ts||0})))].sort((x,y)=>(x.ts||0)-(y.ts||0)); /* শিটে সব জমাই দেখাবে, শুধু এন্ট্রির জমা নয় */
   const row=(x,y,at)=>`<div class='row' ${at||''} style='justify-content:space-between;border-top:1px solid var(--ln)${at?';cursor:pointer;color:#1747ff':''}'><span>${x}</span><b>${y}</b></div>`;
   const itemRow=r=>{
