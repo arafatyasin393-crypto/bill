@@ -1128,7 +1128,7 @@ function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(q.length<2)return false;c
   if(st.dkd===d&&[...document.querySelectorAll('#dkpg .pk[data-dkname]')].some(c=>dkNameKey(c.dataset.dkname)===dkNameKey(n)))return false; /* ওই তারিখেই কার্ড আছে—দ্রুত ছাঁকাই যথেষ্ট, পেজ আবার সাজবে না */
   st.dkd=dkClampD(d);st.dkGo=n;st.dkGoD=st.dkd;renderDk();return true}
 /* ২৪-১২-২০২৬: সার্চ বক্সের নাম মুছতে দেরি হচ্ছিল—পুরো পেজ আবার না সাজিয়ে কার্ডগুলো সাথে সাথে দেখানো/লুকানো হবে */
-function dkFilterFast(){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||dkNameKey(c.dataset.dkname).includes(dkNameKey(q));c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(typeof fitDkSoon==='function')fitDkSoon()}
+function dkFilterFast(noFit){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||dkNameKey(c.dataset.dkname).includes(dkNameKey(q));c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(!noFit&&typeof fitDkSoon==='function')fitDkSoon()}
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
@@ -2754,8 +2754,9 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
 });
 document.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a=xins]');if(!b)return;ev.preventDefault();const inp=b.closest('.ctl').querySelector('input.qr');if(!inp)return;inp.focus({preventScroll:true});let v=inp.value,st0=inp.selectionStart==null?v.length:inp.selectionStart,en=inp.selectionEnd==null?st0:inp.selectionEnd;if(!/[×xX*]/.test(v)){inp.value=v.slice(0,st0)+'×'+v.slice(en);const pos=st0+1;try{inp.setSelectionRange(pos,pos)}catch(e){}inp.dispatchEvent(new Event('input',{bubbles:true}))}else{const pos=v.search(/[×xX*]/)+1;try{inp.setSelectionRange(pos,pos)}catch(e){}}},true);
 document.addEventListener('input',ev=>{
-  if(ev.isComposing)return;/* অভ্র: শব্দ শেষ না হওয়া পর্যন্ত পেজ আবার সাজাবে না */
   const t=ev.target;
+  /* ২৯-১২-২০২৬ রাতে ইয়াছিন: অক্ষর দিলে সাথে সাথে সেটার নাম আসতে শুরু করবে। রিদমিকে অক্ষর বসার মাঝখানেও (composition) শুধু কার্ড দেখানো/লুকানো হবে—ইনপুট/পেজ আবার সাজবে না, তাই লেখা ভাঙবে না। শেষ আপডেটের তারিখে যাওয়া আগের মতোই লেখা থামলে */
+  if(ev.isComposing){if(t&&t.id==='dkq'){st.dkq=t.value;st.dkGo='';dkFilterFast(true)}return}
   if(t.id==='dkdate'){if(t.value){st.dkd=dkClampD(t.value);openSheet(dkSheet())}}
   else if(t.id==='dkdate2'){if(t.value){st.dkGo='';st.dkd=dkClampD(t.value);renderDk()}}
   else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';dkFilterFast();if(st.dkq.trim())dkSearchSoon();else clearTimeout(_dkQT)}
