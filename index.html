@@ -1174,7 +1174,7 @@ function renderDk(){
     ${DK_BAKI_MANUAL&&(D.rows.length||P.oth)?`<div class='pkbaki'><span>বাকি</span><input type='text' inputmode='decimal' data-dkbaki='${esc(n)}' data-d='${esc(dd)}' value='${esc(dkBakiGet(n,d))}' placeholder='হাতে বসান' aria-label='${esc(n)} বাকি'></div>`:''}
     ${(P.jer||P.mj)?(()=>{const J=dkJerOne(P);return `<div class='pki pkg2' ${J.date?`data-a='dkgo' data-d='${esc(J.date)}' data-name='${esc(n)}' role='button'`:''}><div>জের${J.date?' ›':''}<div class='pks'>${J.date?esc(fdate(J.date)):''}</div></div><div>${nf.format(Math.abs(J.amt))}${J.amt<0?' অগ্রিম':''}</div></div>`})():''}
     ${P.pay>0?`<div class='pki red'><div>জমা<div class='pks'>${esc(fdate(dd))}</div></div><div>− ${nf.format(P.pay)}</div></div>`:''}
-    ${((grand>0&&(P.pay>0||P.jer||P.mj||mb>0))||((mb>0||P.mj>0)&&P.pay>0&&grand===0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(dd))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
+    ${(D.rows.length||P.oth||P.jer||P.mj||P.pay>0||mb)?/* ৩০-১২-২০২৬ সাহাজান কালকেপুর: শুধু মাল থাকলে (জের/জমা নেই) কার্ডে মোট টাকার লাইনই আসত না—হিসাব থাকলেই মোট দেখাবে, পরিশোধে ০, অগ্রিমে মাইনাসসহ */`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(dd))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
     ${nx?`<div class='pkx red' data-a='dkgo' data-d='${esc(nx)}' data-name='${esc(n)}' role='button' style='cursor:pointer'>${esc(fdate(nx))} তারিখে গেলো ›</div>`:''}${tg>0?`<div class='pkx red'>⏰ তাগাদা ${money(tg)}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
   const _sa=(st.dkAllSearch&&dkNameKey(q).length>=1)?dkSearchHits(dkNameKey(q)):null;
