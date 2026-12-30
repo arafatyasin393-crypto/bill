@@ -1013,10 +1013,10 @@ function dkSlipFrom(n,d){const cut=DK_JER_CUT||'',led=dkIdx().led;let a='';const
   for(const m of dkIdx().M.get(dkNameKey(n))||[]){if(!m.nodk&&!led.has(m.id)&&(m.paid||0)>0)see(m.paidDate||m.date||'')}
   for(const r of dkIdx().R.get(dkNameKey(n))||[]){if(r.dk)for(const x of (r.pays||[]))if(x.amount>0)see(x.date||'')}
   return a}
-/* ৩০-১২-২০২৬ ইয়াছিন: প্রিন্ট দিলে নামের উপরে ছোট টিক, ১ দিনের জন্য, পরে চলে যাবে */
-function dkPrintMap(){try{const o=JSON.parse(localStorage.getItem('dkprinted')||'{}'),t=today();let ch=false;for(const k in o)if(o[k]!==t){delete o[k];ch=true}if(ch)localStorage.setItem('dkprinted',JSON.stringify(o));return o}catch(e){return{}}}
-function dkPrinted(n){try{return dkPrintMap()[dkNameKey(n)]===today()}catch(e){return false}}
-function dkMarkPrinted(n){if(!n||n==='নগদ গ্রাহক')return;try{const o=dkPrintMap();o[dkNameKey(n)]=today();localStorage.setItem('dkprinted',JSON.stringify(o))}catch(e){}try{if(st.tab==='dk')renderDk()}catch(e){}}
+/* ৩০-১২-২০২৬ ইয়াছিন: প্রিন্ট হলে নামের উপরে ছোট টিক ✓, ঠিক ১২ ঘণ্টা পর নিজে সরে যাবে (১ দিন না, নতুন হিসাবের ওপর নির্ভর নয়) */
+function dkPrintMap(){try{return JSON.parse(localStorage.getItem('dkprinted')||'{}')}catch(e){return{}}}
+function dkPrinted(n){try{const m=dkPrintMap()[dkNameKey(n)];if(!m)return false;const pts=typeof m==='object'?(m.ts||0):new Date(m+'T00:00:00').getTime();return pts>0&&Date.now()-pts<12*60*60*1000}catch(e){return false}}
+function dkMarkPrinted(n){if(!n||n==='নগদ গ্রাহক')return;try{const o=dkPrintMap();o[dkNameKey(n)]={date:today(),ts:Date.now()};localStorage.setItem('dkprinted',JSON.stringify(o))}catch(e){}try{if(st.tab==='dk')renderDk()}catch(e){}}
 function dkBlockHTML(n,d){
   /* ২৫-১২-২০২৬ ইয়াছিন: জমা দেওয়ার আগের হিসাব স্লিপে আসবে না—শেষ জমার পর থেকে যতদিন মাল নেবে শুধু সেই হিসাবই তারিখ ধরে আসবে, আগের মাল/জের নয়। জমা না থাকলে আগের সব হিসাবই আসবে (হাতে বসানো অঙ্ক 'জের' লিখে)। শুধু স্লিপ বদলালো, কার্ড/শিটের হিসাব আগের মতোই। */
   const P=dkPage(n,d),cut=DK_JER_CUT||'',led=dkIdx().led;
