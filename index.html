@@ -1092,7 +1092,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('
 const DK_JER_MANUAL=true;
 const _dkNK=new Map();function dkNameKey(n){const k0=String(n||'');let v=_dkNK.get(k0);if(v===undefined){v=k0.normalize('NFC').replace(/[\u200c\u200d]/g,'').replace(/ড়/g,'র').replace(/ঢ়/g,'র').replace(/য়/g,'য').replace(/\s+/g,' ').trim();_dkNK.set(k0,v)}return v}
 /* ২৪-১২-২০২৬ টাচে কাজ করছিল না: একই হিসাব বারবার গুনতে ফোন আটকে যাচ্ছিল—একবারের সাজানোয় হিসাব মনে রাখা হবে, নতুন টাচ/সিঙ্কে মুছে যাবে */
-let _dkCache=new Map(),_dkIdx=null;function dkCacheClear(){_dkCache=new Map();_dkIdx=null}
+let _dkCache=new Map(),_dkIdx=null,_dkDayList=new Map();function dkCacheClear(){_dkCache=new Map();_dkIdx=null;_dkDayList=new Map()}
 /* ২৬-১২-২০২৬ ফাস্ট: প্রতিটা কার্ডের হিসাবের জন্য পুরো entries/memos/running আবার ঘাঁটা হচ্ছিল—নাম ধরে একবার সূচি বানিয়ে সব কার্ড ওই সূচি থেকে হিসাব হবে, হিসাব বদলালে সূচি নতুন হবে */function dkIdx(){if(_dkIdx)return _dkIdx;const E=new Map(),M=new Map(),R=new Map(),C=new Map(),tg=new Map(),led=new Set(),memoById=new Map(),push=(m,k,v)=>{const a=m.get(k);if(a)a.push(v);else m.set(k,[v])};for(const e of S.entries){if(e.customer)push(E,dkNameKey(e.customer),e);if(e.mid&&dkOwnEntry(e))led.add(e.mid)}for(const m of S.memos){memoById.set(m.id,m);if(m.customer)push(M,dkNameKey(m.customer),m)}for(const r of S.running)if(r.customer)push(R,dkNameKey(r.customer),r);for(const c of S.contacts)if(c.name)push(C,dkNameKey(c.name),c);for(const t of S.tagada)push(tg,t.name+'|'+(t.date||''),t);let jerLocal={};try{jerLocal=JSON.parse(localStorage.getItem('dkjer')||'{}')}catch(e){}return _dkIdx={E,M,R,C,tg,led,memoById,jerLocal}}
 function dkJerGet(n){const k=dkNameKey(n),cand=(dkIdx().C.get(k)||[]).filter(x=>x.type==='customer'&&x.dkjer&&x.dkjer.amount!=null).map(x=>x.dkjer);const o=dkIdx().jerLocal;for(const key in o)if(dkNameKey(key)===k&&o[key]&&o[key].amount!=null)cand.push(o[key]);if(!cand.length)return null;return cand.sort((a,b)=>(((num(b.amount)||0)-(num(a.amount)||0)))||((b.ts||0)-(a.ts||0)))[0] /* ২৪-১২-২০২৬ মনি: একই নামের অন্য ঘরে শূন্য/ছোট জের থাকলে আসল হাতে জের ঢাকা পড়বে না */}
 function dkPrePays(n){const cut=DK_JER_CUT||'',led=dkIdx().led,out=[],seen=new Set(),add=(date,amount,ts,src)=>{if(!date||(cut&&date>=cut)||!(amount>0))return;const key=ts?date+'|'+amount+'|'+ts:'';if(key&&seen.has(key))return;if(key)seen.add(key);out.push({date,amount:r2(amount),ts:ts||0,src})};
@@ -1123,18 +1123,25 @@ function dkLastMap(){if(_dkLastC&&_dkLastV===_dataVer)return _dkLastC;const m=ne
   const jl=dkIdx().jerLocal;for(const n in jl)if(jl[n]&&jl[n].amount!=null)for(const p of dkJerParts(jl[n]))put(n,p.date);
   const bk=dkBackMap();for(const n in bk)if(bk[n])put(n,bk[n].date);
   _dkLastC=m;_dkLastV=_dataVer;return m}
-let _dkQT=null;function dkSearchSoon(){clearTimeout(_dkQT);_dkQT=setTimeout(()=>{if(st.tab==='dk'&&st.dkq)dkSearchGo()},650)} /* ২৮-১২-২০২৬ রাতে: লেখার মাঝখানে পেজ সাজালে রিদমিক আটকে যেত, আর শুধু প্রথম নাম লিখলে একই নামের অনেকে থাকায় পাতাই বদলাত না (২ নং কাজ হয়নি)। লেখা থামলে একবার যাবে, মিল থাকা নামগুলোর মধ্যে যার হিসাব সবার শেষে আপডেট হয়েছে তার তারিখেই যাবে */
-function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(q.length<2)return false;const hits=[...dkLastMap().entries()].filter(([k])=>k.includes(q)).sort((a,b)=>b[1].d<a[1].d?-1:b[1].d>a[1].d?1:0);if(!hits.length)return false;
-  /* ৩০-১২-২০২৬ ইয়াছিন: নাম সার্চ করলে সেই নামের সবাইকে দেখাতে হবে, একজন করে নয়। আগে শেষ আপডেট সবার নতুন যার, শুধু তার কার্ডই দেখাত, বাকি মিল থাকা সবাই লুকিয়ে যেত। এখন লেখা থামলে মিল থাকা প্রত্যেকের কার্ড তার নিজের শেষ আপডেটের তারিখের হিসাবসহ একসাথে আসবে */
-  if(st.dkAllSearch)return false;st.dkd=dkClampD(hits[0][1].d);st.dkGo='';st.dkAllSearch=1;renderDk();return true}
+let _dkQT=null;
+/* ৩০-১২-২০২৬ ইয়াছিন: দেরি করছে, সাথে সাথে আসবে—অপেক্ষা (debounce) নেই, অক্ষর দিলেই ওই মুহূর্তে মিল থাকা সবাই আসবে, এক অক্ষরেও। আর রাইহান নাই, তুমি কি করে আনলে—নামের মাঝখানের অক্ষর মিললেই আসত (রা লিখলে ড্রাইভারের ভেতরের রা ধরে রিপন ড্রাইভার), সরানো/মোছা নাম আর হিসাব-ছাড়া নামও সার্চে ফিরে আসত, আর জায়গা-ছাড়া একই নাম (রাইহান) জায়গাসহ নামের (রাইহান যাএাপুর) পাশে আলাদা কার্ড হয়ে আসত। এখন মিল শুধু নামের বা জায়গার শুরুর অক্ষরে, সরানো নাম ও হিসাব-ছাড়া কার্ড সার্চে আসবে না, জায়গাসহ নাম থাকলে জায়গা-ছাড়া একই নামের কার্ড আলাদা করে আসবে না (হিসাব মোছা/মেশানো হয়নি) */
+function dkNameMatch(n,q){const k=dkNameKey(n);if(!q)return true;if(k.startsWith(q))return true;const w=k.split(' ');for(let i=1;i<w.length;i++)if(w.slice(i).join(' ').startsWith(q))return true;return false}
+function dkSearchHits(q){let hits=[...dkLastMap().values()].filter(x=>dkNameMatch(x.n,q));
+  hits=hits.filter(x=>{const hid=dkHid(x.d);for(const h of hid)if(dkNameKey(h)===dkNameKey(x.n))return false;
+    const D=dkDay(x.n,x.d),P=dkPage(x.n,x.d);return D.rows.length||P.jer||P.mj||P.oth||P.pay||tgOn(x.n,x.d)>0});
+  hits=hits.filter(x=>!hits.some(y=>y!==x&&dkNameKey(y.n).startsWith(dkNameKey(x.n)+' ')));
+  return hits.sort((a,b)=>b.d<a.d?-1:b.d>a.d?1:0)}
+function dkSearchSoon(){clearTimeout(_dkQT);if(st.tab==='dk'&&st.dkq)dkSearchGo()}
+function dkSearchGo(){const q=dkNameKey(st.dkq||'');if(q.length<1)return false;const hits=dkSearchHits(q);
+  st.dkGo='';st.dkAllSearch=1;if(hits.length)st.dkd=dkClampD(hits[0].d);renderDk();return true}
 /* ২৪-১২-২০২৬: সার্চ বক্সের নাম মুছতে দেরি হচ্ছিল—পুরো পেজ আবার না সাজিয়ে কার্ডগুলো সাথে সাথে দেখানো/লুকানো হবে */
-function dkFilterFast(noFit){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||dkNameKey(c.dataset.dkname).includes(dkNameKey(q));c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(!noFit&&typeof fitDkSoon==='function')fitDkSoon()}
+function dkFilterFast(noFit){const q=(st.dkq||'').trim().toLowerCase();let due=0,vis=0;document.querySelectorAll('#dkpg .pk[data-dkname]').forEach(c=>{const show=!q||dkNameMatch(c.dataset.dkname,dkNameKey(q));c.style.display=show?'':'none';if(show){vis++;const g=+c.dataset.dkgrand||0;if(g>0&&!c.dataset.dkfwd)due=Math.round((due+g)*100)/100}});const tot=$('#dktot');if(tot)tot.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;const em=$('#dkempty');if(em){em.style.display=vis?'none':'block';em.textContent=q?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}if(!noFit&&typeof fitDkSoon==='function')fitDkSoon()}
 function renderDk(){
   const el=$('#dkpg');if(!el)return;
   const hadQ=document.activeElement&&document.activeElement.id==='dkq';
   const d=st.dkd=dkClampD(st.dkd);
   const future=false; /* ২৩-১২-২০২৬: সামনের তারিখের কার্ড ওই তারিখ আসার আগে দেখাবে না; সামনে গেলে পাতা ফাঁকা */
-  const first={},allN=new Set();
+  const _dlk=d+'|'+_dataVer;let _dl=_dkDayList.get(_dlk);if(!_dl){const first={},allN=new Set();
   /* ২৬-১২-২০২৬ অহেদ চানপুর: মাল গতকাল (২৫ ডিসে) নেওয়া, আজ (২৬ ডিসে) জের কার্ড চলে এসেছিল। বিলের তারিখ আজ হলেও মালের তারিখ গতকাল হলে আজকের কার্ড হবে না—মাল/লাইনের তারিখই ধরবে */for(const e of S.entries)if(e.g!=='k'&&e.customer&&dkOwnEntry(e)){allN.add(e.customer);if((e.date||'')===d)first[e.customer]=Math.min(first[e.customer]||1e15,e.ts||1e14)}
   for(const t of S.tagada||[])for(const x of t.pays||[]){const nm=x.name||t.name;if(nm){allN.add(nm);if(x.date===d)first[nm]=Math.min(first[nm]||1e15,1e14)}}
   for(const m of S.memos)if(m.customer){allN.add(m.customer);if(!m.nodk&&(m.items||[]).some(i=>(i.date||m.date)===d))first[m.customer]=Math.min(first[m.customer]||1e15,m.ts||1e14)}
@@ -1147,9 +1154,10 @@ function renderDk(){
   const act=Object.keys(first).filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)).sort((a,b)=>first[a]-first[b]);
   const auto=[...allN].filter(n=>n!=='নগদ গ্রাহক'&&!hid.has(n)&&!act.includes(n)&&dkAuto(n,d)).sort((a,b)=>a.localeCompare(b,'bn'));
   const rest=S.contacts.filter(c=>c.type==='customer'&&c.daily&&(c.dkon||[]).includes(d)&&!act.includes(c.name)&&!auto.includes(c.name)&&!hid.has(c.name)).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'bn'));
+  _dl={act,auto,rest,hid};_dkDayList.set(_dlk,_dl)}const{act,auto,rest,hid}=_dl;
   let due=0,visN=0;
   const blk=(n,dd)=>{dd=dd||d;
-    const vis=(!q||dkNameKey(n).includes(dkNameKey(q)))&&(dd!==d||!st.dkGo||st.dkGoD!==d||n===st.dkGo);if(vis)visN++;
+    const vis=(!q||dkNameMatch(n,dkNameKey(q)))&&(dd!==d||!st.dkGo||st.dkGoD!==d||n===st.dkGo);if(vis)visN++;
     const D=dkDay(n,dd),P=dkPage(n,dd),sale=P.sale,isAct=dd===d?act.includes(n):true,carried=dd===d&&auto.includes(n),tg=tgOn(n,dd);
     const nm=`<div class='pkn'>${nmx(n)}</div>${staleMark('dk:'+n)||staleMark('c:'+n)}`;
     if(!P.jer&&!P.mj&&!P.oth&&!P.pay&&!D.rows.length)return `<div class='pk' data-a='dkblk' data-name='${esc(n)}' data-dkname='${esc(n)}' data-dkgrand='0' data-d='${esc(dd)}' ${vis?'':"style='display:none'"} role='button' tabindex='0'>${nm}<div class='pkx'>আজ কিছু নেই</div>${tg>0?`<div class='pkx red'>⏰ তাগাদা ${money(tg)}</div>`:''}</div>`;
@@ -1168,20 +1176,26 @@ function renderDk(){
     ${((grand>0&&(P.pay>0||P.jer||P.mj||mb>0))||((mb>0||P.mj>0)&&P.pay>0&&grand===0))?`<div class='pki pkj'><div>মোট টাকা<div class='pks'>${esc(fdate(dd))}</div></div><div>${nf.format(grand)}/-</div></div>`:''}
     ${nx?`<div class='pkx red' data-a='dkgo' data-d='${esc(nx)}' data-name='${esc(n)}' role='button' style='cursor:pointer'>${esc(fdate(nx))} তারিখে গেলো ›</div>`:''}${tg>0?`<div class='pkx red'>⏰ তাগাদা ${money(tg)}</div>`:''}</div>`};
   const q=(st.dkq||'').trim().toLowerCase();
+  const _sa=(st.dkAllSearch&&dkNameKey(q).length>=1)?dkSearchHits(dkNameKey(q)):null;
+  let dkAll=[];if(!_sa){
   const mjN=S.contacts.filter(c=>c.type==='customer'&&c.dkjer&&!hid.has(c.name)&&dkMj(c.name,d).from===d).map(c=>c.name);
-  const backN=Object.keys(dkBackMap()).filter(n=>dkBackMap()[n]&&dkBackMap()[n].date===d&&!hid.has(n)); /* ২৫-১২-২০২৬ মুন্না সলুয়া: ফিরিয়ে আনার কার্ড শুধু ফিরিয়ে আনার দিনেই আসবে; পরের দিন জের নিয়ে আবার আসবে না, ৫ দিন হলে তবেই অটো আসবে (২৪-১২ বিল, ২৫-১২ জের কার্ড এসেছিল) */const dkAll0=future?[]:[...new Set([...act,...rest,...auto,...mjN,...backN])];const dkSeenK=new Set(),dkAll=dkAll0.filter(n=>{const k=dkNameKey(n);if(dkSeenK.has(k))return false;dkSeenK.add(k);return true}); /* একই নাম দুই ঘরে থাকলে কার্ড/মোট দ্বিগুণ হবে না */if(!future&&st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);
+  const backN=Object.keys(dkBackMap()).filter(n=>dkBackMap()[n]&&dkBackMap()[n].date===d&&!hid.has(n)); /* ২৫-১২-২০২৬ মুন্না সলুয়া: ফিরিয়ে আনার কার্ড শুধু ফিরিয়ে আনার দিনেই আসবে; পরের দিন জের নিয়ে আবার আসবে না, ৫ দিন হলে তবেই অটো আসবে (২৪-১২ বিল, ২৫-১২ জের কার্ড এসেছিল) */const dkAll0=future?[]:[...new Set([...act,...rest,...auto,...mjN,...backN])];const dkSeenK=new Set();dkAll=dkAll0.filter(n=>{const k=dkNameKey(n);if(dkSeenK.has(k))return false;dkSeenK.add(k);return true}); /* একই নাম দুই ঘরে থাকলে কার্ড/মোট দ্বিগুণ হবে না */if(!future&&st.dkGo&&st.dkGoD===d&&!dkAll.includes(st.dkGo))dkAll.push(st.dkGo);
   /* ২৬-১২-২০২৬ অহেদ: আজ মাল/জমা/অন্য হিসাব নেই, শুধু আগের জের—এমন কার্ড পরের দিন আসবে না, ৫ দিন হলে তবেই অটো আসবে। সব পথেই এই নিয়ম: বিল/এন্ট্রি/চালানের তারিখ আজ হলেও, জের/লাল লেবেলে টাচ করলেও। আজ হাতে জের বসালে, আজ ফিরিয়ে আনলে বা আজ নতুন ক্রেতা যোগ করলে কার্ড আজই থাকবে */{const keep=new Set([...auto,...mjN,...backN,...rest,...(st.dkGo&&st.dkGoD===d?[st.dkGo]:[])]);for(let i=dkAll.length-1;i>=0;i--){const n=dkAll[i];if(keep.has(n))continue;const D=dkDay(n,d),P=dkPage(n,d);if(!D.rows.length&&!P.pay&&!P.oth&&(P.jer||P.mj))dkAll.splice(i,1)}}
   const dkMeta={};
   /* ২৬-১২-২০২৬ ইয়াছিন: যারা টাকা দেয়নি তারা উপরে থাকবে। ক্রম: জমা ছাড়া বাকি, আংশিক জমা বাকি, সামনে যাওয়া (তারিখে গেলো) বাকি, ফাঁকা কার্ড, সবার নিচে পরিশোধ/অগ্রিম। একই দলে বড় স্লিপ আগে, আগের ক্রম তারপর। */
   dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb),nx0=dkNext(n,d,P,act.includes(n)),fwd=grand>0&&!!(nx0&&nx0<=today());const tier=grand>0?(fwd?(P.pay>0?3:2):(P.pay>0?1:0)):(grand<0||P.pay>0?5:4);dkMeta[n]={tier,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
-  dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.tier-B.tier)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});
-  const _sa=(st.dkAllSearch&&dkNameKey(q).length>=2)?[...dkLastMap().values()].filter(x=>dkNameKey(x.n).includes(dkNameKey(q))).sort((a,b)=>b.d<a.d?-1:b.d>a.d?1:0):null;
-  let html;if(_sa&&_sa.length){due=0;visN=0;html=_sa.map(x=>blk(x.n,x.d)).join('')}else html=dkAll.map(n=>blk(n)).join('');
+  dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.tier-B.tier)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});}
+  let html;if(_sa){due=0;visN=0;html=_sa.map(x=>blk(x.n,x.d)).join('')}else html=dkAll.map(n=>blk(n)).join('');
   const dl=(()=>{try{const x=new Date(d+'T00:00:00');return x.toLocaleDateString(LOC,{day:'numeric',month:'long'})+' '+x.toLocaleDateString(LOC,{year:'numeric'})+' · '+x.toLocaleDateString(LOC,{weekday:'long'})}catch(e){return d}})();
-  el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd'>${esc(dl)}</span><input type='date' id='dkdate2' max='${esc(today())}' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' data-a='dkd2' data-v='1' aria-label='পরের দিন' ${d>=today()?'disabled style=\'opacity:.35\'':''}>›</button></div>
+  /* ৩০-১২-২০২৬ সাথে সাথে: সার্চ বক্সে লেখার সময় শুধু কার্ডের জায়গাটা বদলাবে, বক্সটা ছোঁয়া হবে না—তাই রিদমিকের লেখা ভাঙবে না আর পুরো পেজ সাজানোর দেরিও নেই */
+  if(hadQ&&$('#dkq')&&$('#dkgridwrap')){$('#dkgridwrap').innerHTML=`${html?`<div class='pkg'>${html}</div>`:''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${(q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}</div>`;
+    const _t=$('#dktot');if(_t)_t.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;
+    const _l=$('#dkdlbl');if(_l)_l.textContent=dl;const _di=$('#dkdate2');if(_di)_di.value=d;
+    const _nb=$('#dknextbtn');if(_nb){_nb.disabled=d>=today();_nb.style.opacity=d>=today()?'.35':''}return}
+  el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd' id='dkdlbl'>${esc(dl)}</span><input type='date' id='dkdate2' max='${esc(today())}' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' id='dknextbtn' data-a='dkd2' data-v='1' aria-label='পরের দিন' ${d>=today()?'disabled style=\'opacity:.35\'':''}>›</button></div>
   <div class='dksr noprint'><input type='search' id='dkq' value='${esc(st.dkq||'')}' placeholder='🔍 নাম দিয়ে খুঁজুন' autocomplete='off' aria-label='নাম খুঁজুন'></div>
   <div class='pktot' id='dktot'>আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b></div>
-  ${html?`<div class='pkg'>${html}</div>`:''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${future?'এই তারিখ এখনো আসেনি':((q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই')}</div>
+  <div id='dkgridwrap'>${html?`<div class='pkg'>${html}</div>`:''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${future?'এই তারিখ এখনো আসেনি':((q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই')}</div></div>
   <div class='noprint' style='text-align:center;margin-top:16px'><button type='button' class='lnk' data-a='dkopen'>👥 গ্রাহক তালিকা</button> <button type='button' class='lnk' data-a='dkd2' data-v='0'>আজ</button>${hid.size?` <button type='button' class='lnk' data-a='dkhl'>↩ সরানো ঘর (${nf.format(hid.size)})</button>`:''}</div></div>
   ${st.canWrite?`<button type='button' class='pkfab' data-a='dknewo'>+ নতুন ক্রেতা</button>`:''}`;
   if(hadQ){const qi=$('#dkq');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length)}catch(e){}}}
@@ -2757,10 +2771,10 @@ document.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.targe
 document.addEventListener('input',ev=>{
   const t=ev.target;
   /* ২৯-১২-২০২৬ রাতে ইয়াছিন: অক্ষর দিলে সাথে সাথে সেটার নাম আসতে শুরু করবে। রিদমিকে অক্ষর বসার মাঝখানেও (composition) শুধু কার্ড দেখানো/লুকানো হবে—ইনপুট/পেজ আবার সাজবে না, তাই লেখা ভাঙবে না। শেষ আপডেটের তারিখে যাওয়া আগের মতোই লেখা থামলে */
-  if(ev.isComposing){if(t&&t.id==='dkq'){st.dkq=t.value;st.dkGo='';st.dkAllSearch=0;dkFilterFast(true)}return}
+  if(ev.isComposing){if(t&&t.id==='dkq'){st.dkq=t.value;st.dkGo='';if(st.dkq.trim())dkSearchSoon();else{st.dkAllSearch=0;renderDk()}}return}
   if(t.id==='dkdate'){if(t.value){st.dkd=dkClampD(t.value);openSheet(dkSheet())}}
   else if(t.id==='dkdate2'){if(t.value){st.dkGo='';st.dkd=dkClampD(t.value);renderDk()}}
-  else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';st.dkAllSearch=0;if(st.dkq.trim()){dkFilterFast();dkSearchSoon()}else{clearTimeout(_dkQT);renderDk()}}
+  else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';if(st.dkq.trim())dkSearchSoon();else{st.dkAllSearch=0;renderDk()}}
   else if(t.id==='sname'){st.cust=t.value}
   else if(t.id==='chname'){st.chname=t.value}
   else if(t.id==='cs1'){st.cs1=t.value;rafOnce('rb',renderRb)}
