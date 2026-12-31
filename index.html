@@ -804,12 +804,15 @@ const eff=e=>e.type==='owe'?r2((e.amount||0)-(e.cut||0)):(e.amount||0);
 let _dataVer=0;const _grpCache={};function dataBump(){_dataVer++;_grpCache.c=null;_grpCache.k=null;_alertCache=null;if(typeof dkCacheClear==='function')dkCacheClear()}
 function groups(kind){const _gk=kind==='k'?'k':'c';if(_grpCache[_gk]&&_grpCache[_gk].v===_dataVer)return _grpCache[_gk].a;
   const kh=kind==='k',m=new Map();
+  /* ৩১-১২-২০২৬ ইয়াছিন: দৈনিক খাতায় যারা আছে তাদের বিল বাকি খাতায়ও একই হবে (নামের শেষে তারিখ থাকলেও এক হিসাব); বাকি খাতার অন্যরা যা আছে তাই থাকবে, খেতেলও আগের মতোই */
+  const _dkSet=new Set();if(!kh){try{for(const k of dkLastMap().keys())_dkSet.add(k);for(const c of S.contacts)if(c.type==='customer'&&(c.daily||(c.dkjer&&c.dkjer.amount!=null)))_dkSet.add(dkNameKey(c.name))}catch(e){}}
   const _tgE=new Set();for(const t of S.tagada)for(const x of (t.pays||[]))if(x.eid)_tgE.add(x.eid);
   for(const e of S.entries){
     if((e.g==='k')!==kh)continue;
     if(!kh&&(e.tg||_tgE.has(e.id)))continue; /* ২৮-১২-২০২৬ তাগাদার জমা শুধু দৈনিক খাতায়, বাকি খাতায় নয় */
-    if(!m.has(e.customer))m.set(e.customer,{name:e.customer,due:0,rows:[],last:'',phone:''});
-    const g=m.get(e.customer);g.due=r2(g.due+sgn(e.type)*eff(e));g.rows.push(e);if((e.date||'')>g.last)g.last=e.date||'';
+    const _dkK=_dkSet.size?dkNameKey(e.customer):'',_ek=(_dkK&&_dkSet.has(_dkK))?'dk:'+_dkK:'x:'+e.customer;
+    if(!m.has(_ek))m.set(_ek,{name:_ek.startsWith('dk:')?dkCleanName(e.customer):e.customer,due:0,rows:[],last:'',phone:''});
+    const g=m.get(_ek);g.due=r2(g.due+sgn(e.type)*eff(e));g.rows.push(e);if((e.date||'')>g.last)g.last=e.date||'';
   }
   const a=[...m.values()];
   const _ph=new Map();for(const c of S.contacts)if(c.name&&c.phone&&!_ph.has(c.name))_ph.set(c.name,c.phone);a.forEach(g=>{g.rows.sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.ts||0)-(x.ts||0));const r=g.rows.find(x=>x.phone);g.phone=r?r.phone:'';if(_ph.has(g.name))g.phone=_ph.get(g.name)});
@@ -1106,7 +1109,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('
 /* সাময়িক হাতে বসানো জের: ২২-১২-২০২৬ ইয়াছিনের কথায় শুধু দৈনিক খাতার শিটে জমা নেওয়ার নিচে; তিনি বললে DK_JER_MANUAL=false করলেই ঘর ও যোগ সরে আগের জায়গায় ফিরবে (সেভ করা অঙ্ক মোছা হবে না) */
 const DK_JER_MANUAL=true;
 /* ৩০-১২-২০২৬ সাহাজান কালকেপুর ৩/১১/২৬: নামের শেষে তারিখ থাকলে ওই তারিখ নামের অংশ নয়—তারিখসহ আর তারিখ-ছাড়া একই নাম একই হিসাব হবে, নাহলে বড় বিল এক কার্ডে আর মাল আরেক কার্ডে ভাগ হয়ে ফুল হিসাব দেখা যায় না। শুধু শেষের তারিখ বাদ যাবে, নাম/জায়গা বদলাবে না (হযরত সাড়াতলা আর হযরত বারইহাটি আলাদাই থাকবে) */
-const dkCleanName=n=>{let s=String(n||'').trim();for(let i=0;i<3;i++){const t=s.replace(/\s*\(?[০-৯0-9]{1,2}[\/\-.][০-৯0-9]{1,2}(?:[\/\-.][০-৯0-9]{2,4})?\)?\s*$/,'').trim();if(t===s||!t)break;s=t}return s};
+const dkCleanName=n=>{let s=String(n||'').trim();for(let i=0;i<3;i++){const t=s.replace(/[\s,;]*\(?[০-৯0-9]{1,2}\s*[\/\-.]\s*[০-৯0-9]{1,2}(?:\s*[\/\-.]\s*[০-৯0-9]{2,4})?\)?[\s,;]*$/,'').replace(/[\s,;]+$/,'').trim();if(t===s||!t)break;s=t}return s};
 const _dkNK=new Map();function dkNameKey(n){const k0=String(n||'');let v=_dkNK.get(k0);if(v===undefined){v=dkCleanName(k0).normalize('NFC').replace(/[\u200c\u200d]/g,'').replace(/ড়/g,'র').replace(/ঢ়/g,'র').replace(/য়/g,'য').replace(/\s+/g,' ').trim();_dkNK.set(k0,v)}return v}
 /* ২৪-১২-২০২৬ টাচে কাজ করছিল না: একই হিসাব বারবার গুনতে ফোন আটকে যাচ্ছিল—একবারের সাজানোয় হিসাব মনে রাখা হবে, নতুন টাচ/সিঙ্কে মুছে যাবে */
 let _dkCache=new Map(),_dkIdx=null,_dkDayList=new Map();function dkCacheClear(){_dkCache=new Map();_dkIdx=null;_dkDayList=new Map()}
