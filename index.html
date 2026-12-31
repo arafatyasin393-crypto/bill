@@ -1714,11 +1714,13 @@ function renderGhor(){
   $('#glist').innerHTML=a.length?`<div class='card' style='padding:4px 12px;margin-top:12px'>${a.map(e=>`<div class='xr'><span><b>${esc(e.cat)}</b>${e.note?' • '+esc(e.note):''}<br><span class='mu'>${esc(fdate(e.date))}</span></span><span><b>${money(e.amount)}</b> ${st.canWrite?xDel('ghor',e.id):''}</span></div>`).join('')}</div>`:`<div class='empty'>এখনো কোনো খরচ যোগ হয়নি।</div>`;
 }
 const tgRest=t=>Math.max(0,r2((t.amount||0)-(t.paid||0)));
+function tgDate(){if(!st.tsd){try{st.tsd=localStorage.getItem('tagDate')||''}catch(e){}if(!st.tsd)st.tsd=today()}return st.tsd} /* ৩১-১২-২০২৬: একবার তারিখ দিলে সেই তারিখেই তাগাদা/জমা চলবে, তিনি নিজে বদলালে তবেই বদলাবে */
+function tgDateSet(v){if(!v)return;st.tsd=v;try{localStorage.setItem('tagDate',v)}catch(e){}const a=$('#td'),b=$('#tsd');if(a&&a.value!==v)a.value=v;if(b&&b.value!==v)b.value=v}
 function renderTag(){
-  const T=today();if(!st.tsd)st.tsd=T;const dq=st.tsd;
+  const T=today();const dq=tgDate();
   const all=S.tagada.slice().sort((x,y)=>(tgRest(x)>0?0:1)-(tgRest(y)>0?0:1)||((x.date||'')<(y.date||'')?-1:1));
   $('#tform').hidden=!st.canWrite;
-  const ti=$('#tsd');if(ti&&ti.value!==dq)ti.value=dq;
+  const ti=$('#tsd');if(ti&&ti.value!==dq)ti.value=dq;const tf=$('#td');if(tf&&tf.value!==dq)tf.value=dq;
   let tot=0,ds=0;const pl=[];
   for(const t of S.tagada){tot+=t.paid||0;(t.pays||[]).forEach((x,xi)=>{if(dq&&x.date===dq){pl.push({n:x.name||t.name,a:x.amount||0,id:t.id,xi,d:x.date});ds+=x.amount||0}})}
   $('#tsum').innerHTML=`<div class='total' style='margin-top:12px'><div class='mu'>${dq?'মোট তাগাদা ('+esc(fdate(dq))+', ওই দিন সবাই যত দিয়েছে)':'মোট তাগাদা (সবাই যত দিয়েছে)'}</div><div class='big'>${money(r2(dq?ds:tot))}</div></div>`+(()=>{const open=S.tagada.filter(t=>!t.pic&&tgRest(t)>0&&(!dq||t.date===dq));const os=r2(open.reduce((a0,t)=>a0+tgRest(t),0));return (st.canWrite&&open.length?`<button type='button' class='btn full' data-a='tgall' ${st.tgBusy?'disabled':''} style='margin-top:10px;min-height:52px;background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>${st.tgBusy?'জমা হচ্ছে…':'✅ সব জমা করুন ('+bnn.format(open.length)+' টি, '+money(os)+') — '+(dq?esc(fdate(dq)):'আজ')+' তারিখে দৈনিক খাতায়'}</button>`:'')+(st.tgMsg?`<div class='msg ok' role='status' style='margin-top:8px'>${esc(st.tgMsg)}</div>`:'')})()+(dq?`<div class='card' style='padding:12px;margin-top:12px'><b>📅 ${esc(fdate(dq))} তারিখে জমা</b>${pl.length?pl.map(x=>`<div class='xr' style='display:grid;grid-template-columns:minmax(0,1fr) 88px 100px;align-items:center;gap:6px;padding:5px 0'><button type='button' class='lnk' data-a='tgdk' data-d='${esc(x.d)}' data-name='${esc(x.n)}' style='width:100%;min-height:36px;padding:4px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${esc(x.n)} ›</button><b style='text-align:right;white-space:nowrap'>${money(x.a)}</b>${st.canWrite?`<button type='button' class='lnk${st.tgArm===x.id+':'+x.xi?' arm':''}' data-a='tgpdel' data-id='${esc(x.id)}' data-n='${x.xi}' style='width:100%;min-height:36px;padding:4px 2px;color:#b3261e;white-space:nowrap'>${st.tgArm===x.id+':'+x.xi?'নিশ্চিত ডিলিট':'জমা ডিলিট'}</button>`:'<span></span>'}</div>`).join('')+`<div class='xr' style='display:grid;grid-template-columns:minmax(0,1fr) 88px 100px;align-items:center;gap:6px;padding:7px 0 2px'><span><b>এই দিনের মোট</b></span><b style='text-align:right;white-space:nowrap'>${money(r2(ds))}</b><span></span></div>`:`<div class='mu' style='margin-top:6px'>এই তারিখে কেউ টাকা দেয়নি।</div>`}</div>`:'');
@@ -1739,14 +1741,14 @@ async function xAdd(c,doc,msgSel,clr){
 function xHal(){const n=$('#hn').value.trim().replace(/\s+/g,' '),m=num($('#ha').value);if(!n||!(m>0)){fmsg('#hmsg','নাম ও টাকা দিন।','err');return}xAdd('halkhata',{name:n,date:$('#hd').value||today(),amount:m},'#hmsg',['#ha'])}
 function xGhor(){const m=num($('#ga').value);if(!(m>0)){fmsg('#gxmsg','টাকা দিন।','err');return}xAdd('ghor',{cat:$('#gc').value,note:$('#gn').value.trim(),date:$('#gd').value||today(),amount:m},'#gxmsg',['#ga','#gn'])}
 async function xTag(){
-  if(st.tph&&!$('#tn').value.trim()&&!(num($('#ta').value)>0)){await xAdd('tagada',{name:'',date:$('#td').value||today(),amount:0,note:$('#tt').value.trim(),photo:st.tph,pic:true},'#tmsg',['#tt','#tph']);st.tph='';const p0=$('#tprev');if(p0)p0.style.display='none';return}
+  if(st.tph&&!$('#tn').value.trim()&&!(num($('#ta').value)>0)){await xAdd('tagada',{name:'',date:tgDate(),amount:0,note:$('#tt').value.trim(),photo:st.tph,pic:true},'#tmsg',['#tt','#tph']);st.tph='';const p0=$('#tprev');if(p0)p0.style.display='none';return}
   const n=$('#tn').value.trim().replace(/\s+/g,' '),m=num($('#ta').value);if(!n||!(m>0)){fmsg('#tmsg','নাম ও টাকা দিন।','err');return}
-  try{const dt0=$('#td').value||today(),c=S.contacts.find(x=>x.type==='customer'&&dkNameKey(x.name)===dkNameKey(n));
+  try{const dt0=tgDate(),c=S.contacts.find(x=>x.type==='customer'&&dkNameKey(x.name)===dkNameKey(n));
     if(c){const {id:_i,...d0}=c;await col.contacts.doc(c.id).set({...d0,daily:true,dkoff:null,dkhide:(c.dkhide||[]).filter(z=>z!==dt0)})}
     else await col.contacts.add({type:'customer',name:n,phone:'',address:'',daily:true,items:[],ts:Date.now()});
     try{const k='dkhide:'+dt0,a=JSON.parse(localStorage.getItem(k)||'[]').filter(z=>z!==n);localStorage.setItem(k,JSON.stringify(a))}catch(e){}
   }catch(e){}
-  await xAdd('tagada',{name:n,date:$('#td').value||today(),amount:m,note:$('#tt').value.trim(),photo:st.tph||''},'#tmsg',['#ta','#tn','#tt','#tph']);
+  await xAdd('tagada',{name:n,date:tgDate(),amount:m,note:$('#tt').value.trim(),photo:st.tph||''},'#tmsg',['#ta','#tn','#tt','#tph']);
   st.tph='';const p=$('#tprev');if(p)p.style.display='none';
 }
 function xPho(id){
@@ -1764,7 +1766,7 @@ async function xPhoDel(){
 }
 function tgSheet(id){
   const t=S.tagada.find(x=>x.id===id);if(!t)return;const rest=tgRest(t);
-  openSheet(`${head('⏰ তাগাদার টাকা জমা')}<div class='mu'>বাকি ${money(rest)}</div>${collectorName()?'':`<label for='tgby'>এই ফোনের নাম</label><input id='tgby' maxlength='60' value='' placeholder='যেমন: ইয়াছিন / কামরান' autocomplete='off'>`}<label for='tgpn'>যার নামে জমা হবে (দৈনিক খাতার নামের সাথে মিলতে হবে)</label><input id='tgpn' list='custs' value='${esc(t.name)}' autocomplete='off'><label for='tgpa'>কত টাকা পেলেন</label><input id='tgpa' inputmode='decimal' value='${esc(String(rest))}' placeholder='০০'><label for='tgpd'>জমার তারিখ</label><input type='date' id='tgpd' value='${today()}'><button type='button' class='btn full' data-a='tgpay' data-id='${esc(t.id)}' style='background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>✅ জমা নিন</button><div class='msg' id='tgpm' role='status'></div>`);
+  openSheet(`${head('⏰ তাগাদার টাকা জমা')}<div class='mu'>বাকি ${money(rest)}</div>${collectorName()?'':`<label for='tgby'>এই ফোনের নাম</label><input id='tgby' maxlength='60' value='' placeholder='যেমন: ইয়াছিন / কামরান' autocomplete='off'>`}<label for='tgpn'>যার নামে জমা হবে (দৈনিক খাতার নামের সাথে মিলতে হবে)</label><input id='tgpn' list='custs' value='${esc(t.name)}' autocomplete='off'><label for='tgpa'>কত টাকা পেলেন</label><input id='tgpa' inputmode='decimal' value='${esc(String(rest))}' placeholder='০০'><label for='tgpd'>জমার তারিখ</label><input type='date' id='tgpd' value='${tgDate()}'><button type='button' class='btn full' data-a='tgpay' data-id='${esc(t.id)}' style='background:linear-gradient(135deg,#12a150,#0b6e2d);color:#fff'>✅ জমা নিন</button><div class='msg' id='tgpm' role='status'></div>`);
 }
 async function tgDo(t,amt,dt,nm){const _by=setCollector((($('#tgby')||{}).value))||needCollector();if(!_by)throw new Error('এই ফোনের নাম লিখুন');
   const linked=new Set((t.pays||[]).map(x=>x.eid).filter(Boolean));const prev=S.entries.find(e=>e.tgId===t.id&&!linked.has(e.id)&&(e.date||'')===dt&&r2(e.amount||0)===r2(amt)&&dkNameKey(e.customer)===dkNameKey(nm));
@@ -1776,7 +1778,7 @@ async function tgDo(t,amt,dt,nm){const _by=setCollector((($('#tgby')||{}).value)
 }
 async function tgPay(id){
   const t=S.tagada.find(x=>x.id===id);if(!t)return;
-  const amt=num($('#tgpa').value),dt=($('#tgpd')&&$('#tgpd').value)||today(),nm=($('#tgpn')&&$('#tgpn').value.trim().replace(/\s+/g,' '))||t.name;
+  const amt=num($('#tgpa').value),dt=($('#tgpd')&&$('#tgpd').value)||tgDate();tgDateSet(dt),nm=($('#tgpn')&&$('#tgpn').value.trim().replace(/\s+/g,' '))||t.name;
   if(!(amt>0)){fmsg('#tgpm','সঠিক টাকার অঙ্ক দিন।','err');return}
   if(!nm){fmsg('#tgpm','নাম লিখুন।','err');return}
   if(st.tgBusy)return;st.tgBusy=true;
@@ -1785,11 +1787,11 @@ async function tgPay(id){
 async function tgQuick(id){
   const t=S.tagada.find(x=>x.id===id);if(!t||st.tgBusy)return;const rest=tgRest(t);if(!(rest>0))return;
   st.tgBusy=true;renderTag();
-  try{await tgDo(t,rest,today(),t.name);st.tgMsg='✓ '+t.name+' — '+money(rest)+' জমা হয়েছে দৈনিক খাতায় ('+fdate(today())+')।'}catch(e){st.tgMsg='জমা সংরক্ষণ হয়নি: '+((e&&e.message)||e)}
+  const dt=tgDate();try{await tgDo(t,rest,dt,t.name);st.tgMsg='✓ '+t.name+' — '+money(rest)+' জমা হয়েছে দৈনিক খাতায় ('+fdate(dt)+')।'}catch(e){st.tgMsg='জমা সংরক্ষণ হয়নি: '+((e&&e.message)||e)}
   st.tgBusy=false;renderTag();
 }
 async function tgAll(){
-  if(st.tgBusy)return;const dq=st.tsd||today(),dt=dq;
+  if(st.tgBusy)return;const dq=tgDate(),dt=dq;
   const ids=S.tagada.filter(t=>!t.pic&&tgRest(t)>0&&(!dq||t.date===dq)).map(t=>t.id);
   if(!ids.length)return;st.tgBusy=true;st.tgMsg='';renderTag();
   let sum=0,cnt=0,err='';
@@ -1902,7 +1904,7 @@ document.addEventListener('keydown',ev=>{
   const k=ev.key,m={Enter:'=','=':'=',Backspace:'B',Escape:'C',Delete:'C'};
   const v=m[k]||(/^[0-9.+\-*\/%]$/.test(k)?k:null);if(v){ev.preventDefault();calcKey(v)}
 });
-['change','input'].forEach(e=>document.addEventListener(e,ev=>{const t=ev.target;if(t&&t.id==='tsd'&&(st.tsd||'')!==(t.value||'')){st.tsd=t.value||'';renderTag()}}));
+['change','input'].forEach(e=>document.addEventListener(e,ev=>{const t=ev.target;if(t&&(t.id==='tsd'||t.id==='td')&&t.value&&(st.tsd||'')!==t.value){tgDateSet(t.value);renderTag()}}));
 function cartGone(pid){
   const k=st.chal?'qsel':(st.dbl?'dsel':'');if(!k)return false;
   const a=st[k]||[],i=a.indexOf(pid);if(i>=0)a.splice(i,1);
@@ -2727,8 +2729,8 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
   else if(a==='lgrm'){col.brand.doc('main').delete().then(()=>openSheet(brandSheet())).catch(()=>{})}
   else if(a==='brsave'){const a1=$('#arotIn1'),a2=$('#arotIn2');if(a1&&a2){a1.value=$('#bri1').value;a2.value=$('#bri2').value;$('#arotF').requestSubmit();fmsg('#brmsg','✓ নম্বর রাখা হয়েছে','ok')}}
   else if(a==='ck')calcKey(b.dataset.k);
-  else if(a==='tsx'){st.tsd=today();st.tgMsg='';renderTag()}
-  else if(a==='tsday'){const base=st.tsd||today();const x=new Date(base+'T00:00:00');x.setDate(x.getDate()+(+b.dataset.v||0));st.tsd=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');st.tgMsg='';renderTag()}
+  else if(a==='tsx'){tgDateSet(today());st.tgMsg='';renderTag()}
+  else if(a==='tsday'){const base=st.tsd||today();const x=new Date(base+'T00:00:00');x.setDate(x.getDate()+(+b.dataset.v||0));tgDateSet(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));st.tgMsg='';renderTag()}
   else if(a==='tgall'){await tgAll()}
   else if(a==='tgpdel'){await tgPayDel(b.dataset.id,+b.dataset.n)}
   else if(a==='tgdel')tgEntryDel(id);
