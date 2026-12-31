@@ -344,6 +344,8 @@ select.lu{min-height:32px;padding:0 6px;border-radius:8px;border:1px solid var(-
 .dkslist{border-top:1px solid #e3e6ee}
 .dksrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;border-bottom:1px solid #e6e8ef;cursor:pointer;color:#111;background:#fff}
 .dksrow:active{background:#eef2ff}
+.nmsug{position:fixed;z-index:9999;background:#fff;border:1px solid #d9dee9;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);overflow-y:auto;max-height:55vh}
+.nmsug .dksrow:last-child{border-bottom:0}
 .dksnm{min-width:0;flex:1;font-size:1.08rem;font-weight:600;overflow-wrap:anywhere}
 .dksamt{white-space:nowrap;font-size:1.05rem;font-weight:800;color:#0b6e2d;text-align:right}
 .dksamt.adv{color:#1747ff}.dksamt.done{color:#667;font-weight:700}
@@ -2784,6 +2786,44 @@ document.addEventListener('click',async ev=>{const _ba=ev.target.closest&&ev.tar
   else if(a==='arot'){if(st.canWrite){$('#arotF').hidden=false;$('#arotIn1').focus()}}
 });
 document.addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-a=xins]');if(!b)return;ev.preventDefault();const inp=b.closest('.ctl').querySelector('input.qr');if(!inp)return;inp.focus({preventScroll:true});let v=inp.value,st0=inp.selectionStart==null?v.length:inp.selectionStart,en=inp.selectionEnd==null?st0:inp.selectionEnd;if(!/[×xX*]/.test(v)){inp.value=v.slice(0,st0)+'×'+v.slice(en);const pos=st0+1;try{inp.setSelectionRange(pos,pos)}catch(e){}inp.dispatchEvent(new Event('input',{bubbles:true}))}else{const pos=v.search(/[×xX*]/)+1;try{inp.setSelectionRange(pos,pos)}catch(e){}}},true);
+
+/* ৩১-১২-২০২৬ ইয়াছিন: তাগাদায় নাম লিখতে গেলে তালিকা আসে না—সব জায়গায় যেখানে নামের সার্চ বার আছে (তাগাদা/বিক্রি/চালান/তারিখ/বাকি/দৈনিক/যোগাযোগ) অক্ষর দিলেই ফোনের কন্ট্যাক্টের মতো নামের তালিকা আসবে, ডান পাশে বাকি টাকা, নামে টাচ করলে পুরো নাম বসবে */
+let _nmSugEl=null,_nmSugInp=null;
+function nmSugNames(){const m=new Map();const put=n=>{if(!n||n==='নগদ গ্রাহক')return;const c=dkCleanName(String(n).trim().replace(/\s+/g,' '));if(!c)return;const k=dkNameKey(c);if(!m.has(k)||c.length>m.get(k).length)m.set(k,c)};
+  for(const c of S.contacts||[])if(c.type==='customer')put(c.name);
+  try{for(const g of groups())put(g.name)}catch(e){}
+  try{for(const x of dkLastMap().values())put(x.n)}catch(e){}
+  for(const e of S.entries||[])put(e.customer);
+  for(const mm of S.memos||[])put(mm.customer);
+  for(const r of S.running||[])put(r.customer);
+  for(const t of S.tagada||[])put(t.name);
+  return [...m.values()]}
+function nmSugAmt(n){let known=false,grand=0;
+  try{const x=[...dkLastMap().values()].find(y=>dkNameKey(y.n)===dkNameKey(n));if(x){const D=dkDay(x.n,x.d),P=dkPage(x.n,x.d);grand=r2(P.end+dkMb(x.n,x.d,D,P));known=true}}catch(e){}
+  if(!known){try{const g=groups().find(y=>dkNameKey(y.name)===dkNameKey(n));if(g){grand=r2(g.due||0);known=true}}catch(e){}}
+  if(!known)return'';
+  return grand>0?`৳ ${nf.format(grand)}`:grand<0?`অগ্রিম ৳ ${nf.format(Math.abs(grand))}`:'পরিশোধ'}
+function nmSugHide(){if(_nmSugEl)_nmSugEl.remove();_nmSugEl=null;_nmSugInp=null}
+function nmSugPos(){if(_nmSugInp&&!document.contains(_nmSugInp)&&_nmSugInp.id)_nmSugInp=document.getElementById(_nmSugInp.id);if(!_nmSugEl||!_nmSugInp||!document.contains(_nmSugInp))return;const r=_nmSugInp.getBoundingClientRect();_nmSugEl.style.left=Math.max(6,r.left)+'px';_nmSugEl.style.top=(r.bottom+4)+'px';_nmSugEl.style.width=Math.min(r.width,innerWidth-12)+'px'}
+function nmSugShow(inp){const q=dkNameKey((inp.value||'').trim());if(!q){nmSugHide();return}
+  if(inp.getAttribute('list')){inp.dataset.nmlist=inp.getAttribute('list');inp.removeAttribute('list')}
+  const hits=nmSugNames().filter(n=>dkNameMatch(n,q)&&dkNameKey(n)!==q).sort((a,b)=>a.localeCompare(b,'bn')).slice(0,60);
+  if(!hits.length){nmSugHide();return}
+  if(!_nmSugEl){_nmSugEl=document.createElement('div');_nmSugEl.className='nmsug';document.body.appendChild(_nmSugEl)}
+  _nmSugInp=inp;
+  _nmSugEl.innerHTML=hits.map(n=>{const amt=nmSugAmt(n);return `<div class='dksrow' data-nm='${esc(n)}' role='button'><div class='dksnm'>${esc(n)}</div><div class='dksamt${amt.startsWith('অগ্রিম')?' adv':amt==='পরিশোধ'?' done':''}'>${amt}</div></div>`}).join('');
+  nmSugPos()}
+function nmSugTarget(t){if(!t||t.tagName!=='INPUT'||t.id==='dkq')return false;
+  if(t.getAttribute('list')==='itemnames'||t.dataset.nmlist==='itemnames')return false;
+  return t.getAttribute('list')==='custs'||t.getAttribute('list')==='sups'||t.getAttribute('list')==='khs'||t.dataset.nmlist||['cq','cs1','cs2','kq','sname','chname','tn','hn'].includes(t.id)}
+document.addEventListener('input',ev=>{const t=ev.target;if(nmSugTarget(t)){nmSugShow(t);requestAnimationFrame(nmSugPos)}},true);
+document.addEventListener('focusin',ev=>{const t=ev.target;if(nmSugTarget(t)&&t.value.trim())nmSugShow(t)});
+document.addEventListener('pointerdown',ev=>{const row=ev.target.closest&&ev.target.closest('.nmsug .dksrow');
+  if(row&&_nmSugInp){ev.preventDefault();const inp=document.contains(_nmSugInp)?_nmSugInp:(_nmSugInp.id?document.getElementById(_nmSugInp.id):_nmSugInp);if(!inp){nmSugHide();return}inp.value=row.dataset.nm;nmSugHide();inp.focus({preventScroll:true});inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));return}
+  if(_nmSugEl&&ev.target!==_nmSugInp&&!ev.target.closest('.nmsug'))nmSugHide()},true);
+addEventListener('resize',nmSugPos);
+document.addEventListener('scroll',ev=>{if(_nmSugEl&&ev.target!==_nmSugEl)nmSugPos()},true);
+
 document.addEventListener('input',ev=>{
   const t=ev.target;
   /* ২৯-১২-২০২৬ রাতে ইয়াছিন: অক্ষর দিলে সাথে সাথে সেটার নাম আসতে শুরু করবে। রিদমিকে অক্ষর বসার মাঝখানেও (composition) শুধু কার্ড দেখানো/লুকানো হবে—ইনপুট/পেজ আবার সাজবে না, তাই লেখা ভাঙবে না। শেষ আপডেটের তারিখে যাওয়া আগের মতোই লেখা থামলে */
