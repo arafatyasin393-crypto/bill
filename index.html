@@ -340,6 +340,13 @@ select.lu{min-height:32px;padding:0 6px;border-radius:8px;border:1px solid var(-
 .pkj>div:last-child,.pkg2>div:last-child,.pkt2>span:last-child{margin-left:auto}
 .dksr{padding:0 10px;margin:10px 0 0}
 .dksr input{width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid #c9ceda;border-radius:12px;padding:8px 14px;font-size:1rem;background:#f4f5f9;color:#111}
+/* ৩১-১২-২০২৬ ইয়াছিন: সার্চে অক্ষর দিলে ফোনের কন্ট্যাক্টের মতো নামের তালিকা আসবে, ডান পাশে বাকি টাকা; নামে টাচ করলে ওই ব্যক্তির কার্ডে যাবে */
+.dkslist{border-top:1px solid #e3e6ee}
+.dksrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;border-bottom:1px solid #e6e8ef;cursor:pointer;color:#111;background:#fff}
+.dksrow:active{background:#eef2ff}
+.dksnm{min-width:0;flex:1;font-size:1.08rem;font-weight:600;overflow-wrap:anywhere}
+.dksamt{white-space:nowrap;font-size:1.05rem;font-weight:800;color:#0b6e2d;text-align:right}
+.dksamt.adv{color:#1747ff}.dksamt.done{color:#667;font-weight:700}
 @media print{
   .nav,header.hd,#alertbar,.noprint,.pkfab,.pkb{display:none!important}
   body{background:#fff!important;padding:0!important}
@@ -1192,17 +1199,17 @@ function renderDk(){
   /* ২৬-১২-২০২৬ ইয়াছিন: যারা টাকা দেয়নি তারা উপরে থাকবে। ক্রম: জমা ছাড়া বাকি, আংশিক জমা বাকি, সামনে যাওয়া (তারিখে গেলো) বাকি, ফাঁকা কার্ড, সবার নিচে পরিশোধ/অগ্রিম। একই দলে বড় স্লিপ আগে, আগের ক্রম তারপর। */
   dkAll.forEach((n,i)=>{const D=dkDay(n,d),P=dkPage(n,d),mb=dkMb(n,d,D,P),grand=r2(P.end+mb),nx0=dkNext(n,d,P,act.includes(n)),fwd=grand>0&&!!(nx0&&nx0<=today());const tier=grand>0?(fwd?(P.pay>0?3:2):(P.pay>0?1:0)):(grand<0||P.pay>0?5:4);dkMeta[n]={tier,rows:D.rows.length,tot:Math.abs(grand)||Math.abs(P.sale)||0,i}});
   dkAll.sort((a,b)=>{const A=dkMeta[a],B=dkMeta[b];return (A.tier-B.tier)||(B.rows-A.rows)||(B.tot-A.tot)||(A.i-B.i)});}
-  let html;if(_sa){due=0;visN=0;html=_sa.map(x=>blk(x.n,x.d)).join('')}else html=dkAll.map(n=>blk(n)).join('');
+  let html;if(_sa){due=0;visN=_sa.length;const _rows=[..._sa].sort((a,b)=>dkCleanName(a.n).localeCompare(dkCleanName(b.n),'bn')).map(x=>{const D=dkDay(x.n,x.d),P=dkPage(x.n,x.d),grand=r2(P.end+dkMb(x.n,x.d,D,P));const nx0=dkNext(x.n,x.d,P,x.d===d?act.includes(x.n):true),fwd=grand>0&&!!(nx0&&nx0<=today());if(grand>0&&!fwd)due=r2(due+grand);const amt=grand>0?`৳ ${nf.format(grand)}`:grand<0?`অগ্রিম ৳ ${nf.format(Math.abs(grand))}`:'পরিশোধ';return `<div class='dksrow' data-a='dkgo' data-name='${esc(x.n)}' data-d='${esc(x.d)}' role='button' tabindex='0'><div class='dksnm'>${esc(dkCleanName(x.n))}<div class='pks'>${esc(fdate(x.d))}</div></div><div class='dksamt${grand<0?' adv':grand===0?' done':''}'>${amt}</div></div>`}).join('');html=_rows?`<div class='dkslist'>${_rows}</div>`:''}else html=dkAll.map(n=>blk(n)).join('');
   const dl=(()=>{try{const x=new Date(d+'T00:00:00');return x.toLocaleDateString(LOC,{day:'numeric',month:'long'})+' '+x.toLocaleDateString(LOC,{year:'numeric'})+' · '+x.toLocaleDateString(LOC,{weekday:'long'})}catch(e){return d}})();
   /* ৩০-১২-২০২৬ সাথে সাথে: সার্চ বক্সে লেখার সময় শুধু কার্ডের জায়গাটা বদলাবে, বক্সটা ছোঁয়া হবে না—তাই রিদমিকের লেখা ভাঙবে না আর পুরো পেজ সাজানোর দেরিও নেই */
-  if(hadQ&&$('#dkq')&&$('#dkgridwrap')){$('#dkgridwrap').innerHTML=`${html?`<div class='pkg'>${html}</div>`:''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${(q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}</div>`;
+  if(hadQ&&$('#dkq')&&$('#dkgridwrap')){$('#dkgridwrap').innerHTML=`${html?(_sa?html:`<div class='pkg'>${html}</div>`):''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${(q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই'}</div>`;
     const _t=$('#dktot');if(_t)_t.innerHTML=`আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b>`;
     const _l=$('#dkdlbl');if(_l)_l.textContent=dl;const _di=$('#dkdate2');if(_di)_di.value=d;
     const _nb=$('#dknextbtn');if(_nb){_nb.disabled=d>=today();_nb.style.opacity=d>=today()?'.35':''}return}
   el.innerHTML=`<div class='pkp'><div class='pkh'><button type='button' class='pkb' data-a='dkd2' data-v='-1' aria-label='আগের দিন'>‹</button><label class='pkdl'><span class='pkd' id='dkdlbl'>${esc(dl)}</span><input type='date' id='dkdate2' max='${esc(today())}' value='${esc(d)}' aria-label='তারিখ বাছুন'></label><button type='button' class='pkb' id='dknextbtn' data-a='dkd2' data-v='1' aria-label='পরের দিন' ${d>=today()?'disabled style=\'opacity:.35\'':''}>›</button></div>
   <div class='dksr noprint'><input type='search' id='dkq' value='${esc(st.dkq||'')}' placeholder='🔍 নাম দিয়ে খুঁজুন' autocomplete='off' aria-label='নাম খুঁজুন'></div>
   <div class='pktot' id='dktot'>আজকের মোট টাকা <b>৳ ${nf.format(due)} (বাকি)</b></div>
-  <div id='dkgridwrap'>${html?`<div class='pkg'>${html}</div>`:''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${future?'এই তারিখ এখনো আসেনি':((q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই')}</div></div>
+  <div id='dkgridwrap'>${html?(_sa?html:`<div class='pkg'>${html}</div>`):''}<div class='pkx' id='dkempty' style='text-align:center;padding:30px;${visN?'display:none':''}'>${future?'এই তারিখ এখনো আসেনি':((q||st.dkGo)?'এই নামে কেউ নেই':'এই দিনে কিছু লেখা নেই')}</div></div>
   <div class='noprint' style='text-align:center;margin-top:16px'><button type='button' class='lnk' data-a='dkopen'>👥 গ্রাহক তালিকা</button> <button type='button' class='lnk' data-a='dkd2' data-v='0'>আজ</button>${hid.size?` <button type='button' class='lnk' data-a='dkhl'>↩ সরানো ঘর (${nf.format(hid.size)})</button>`:''}</div></div>
   ${st.canWrite?`<button type='button' class='pkfab' data-a='dknewo'>+ নতুন ক্রেতা</button>`:''}`;
   if(hadQ){const qi=$('#dkq');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length)}catch(e){}}}
