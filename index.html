@@ -3118,5 +3118,77 @@ document.addEventListener('click',e=>{if(swiped&&Date.now()-swiped<450){swiped=0
      t.setAttribute('autocapitalize','off');t.setAttribute('autocorrect','off');t.setAttribute('spellcheck','false')}},true);
 })();
 </script>
+<style id='calfix'>
+#calov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#calbox{background:#fff;color:#14201a;width:100%;max-width:430px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+#calbox .calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#calbox .calt{font-size:1.15rem;font-weight:800}
+#calbox .caln{width:48px;height:48px;border-radius:12px;border:1px solid #cfd8d2;background:#f2f7f4;font-size:1.5rem;line-height:1;color:#0b6e2d}
+#calbox .calw,#calbox .calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#calbox .calw div{font-size:.8rem;font-weight:700;color:#5b6b62;padding:4px 0}
+#calbox .cald{height:46px;border:0;border-radius:12px;background:#f6f8f7;font-size:1.05rem;font-weight:600;color:#14201a;padding:0}
+#calbox .cald:active{background:#cdeeda}
+#calbox .cald.sel{background:#0b6e2d;color:#fff}
+#calbox .cald.tod{outline:2px solid #0b6e2d;outline-offset:-2px}
+#calbox .cald:disabled{opacity:.28}
+#calbox .calf{display:flex;gap:8px;margin-top:12px}
+#calbox .calf button{flex:1;min-height:48px;border-radius:12px;border:1px solid #cfd8d2;background:#f2f7f4;font-size:1rem;font-weight:700;color:#0b6e2d}
+</style>
+<script>
+/* ৩১-১২-২০২৬: তারিখে টাচ দিলেই বসবে—ফোনের OK-ওয়ালা তারিখ পিকার আসবে না। সব তারিখের ঘরে একই ক্যালেন্ডার। */
+(function(){
+ var BN='০১২৩৪৫৬৭৮৯',MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+ function bn(n){return String(n).replace(/[0-9]/g,function(d){return BN[d]})}
+ function pad(n){return (n<10?'0':'')+n}
+ function iso(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+ function todayIso(){var t=new Date();return iso(t.getFullYear(),t.getMonth(),t.getDate())}
+ var cur=null,vy=0,vm=0,ov=null;
+ function close(){if(ov){ov.remove();ov=null}cur=null}
+ function pick(v){
+   var el=cur;close();if(!el)return;
+   el.value=v;
+   el.dispatchEvent(new Event('input',{bubbles:true}));
+   el.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ function draw(){
+   if(!ov||!cur)return;
+   var sel=cur.value||'',tod=todayIso(),mn=cur.getAttribute('min')||'',mx=cur.getAttribute('max')||'';
+   var first=new Date(vy,vm,1).getDay(),days=new Date(vy,vm+1,0).getDate(),h='';
+   h+="<div class='calh'><button type='button' class='caln' data-cal='-1' aria-label='আগের মাস'>‹</button><div class='calt'>"+MON[vm]+" "+bn(vy)+"</div><button type='button' class='caln' data-cal='1' aria-label='পরের মাস'>›</button></div>";
+   h+="<div class='calw'><div>রবি</div><div>সোম</div><div>মঙ্গল</div><div>বুধ</div><div>বৃহঃ</div><div>শুক্র</div><div>শনি</div></div><div class='calg'>";
+   for(var i=0;i<first;i++)h+="<span></span>";
+   for(var d=1;d<=days;d++){var v=iso(vy,vm,d),dis=(mn&&v<mn)||(mx&&v>mx);
+     h+="<button type='button' class='cald"+(v===sel?' sel':'')+(v===tod?' tod':'')+"' data-day='"+v+"'"+(dis?' disabled':'')+">"+bn(d)+"</button>";}
+   h+="</div><div class='calf'><button type='button' data-cal='today'>আজ</button>";
+   if(!cur.required)h+="<button type='button' data-cal='clear'>ফাঁকা রাখুন</button>";
+   h+="<button type='button' data-cal='close'>বন্ধ</button></div>";
+   ov.querySelector('#calbox').innerHTML=h;
+ }
+ function open(el){
+   cur=el;
+   var base=/^\d{4}-\d{2}-\d{2}$/.test(el.value||'')?el.value:todayIso();
+   vy=+base.slice(0,4);vm=+base.slice(5,7)-1;
+   if(ov)ov.remove();
+   ov=document.createElement('div');ov.id='calov';ov.innerHTML="<div id='calbox' role='dialog' aria-label='তারিখ বাছুন'></div>";
+   document.body.appendChild(ov);draw();
+   ov.addEventListener('pointerdown',function(e){
+     var b=e.target.closest?e.target.closest('button'):null;
+     if(e.target===ov){e.preventDefault();close();return}
+     if(!b)return;e.preventDefault();e.stopPropagation();
+     if(b.dataset.day){pick(b.dataset.day);return}
+     var a=b.dataset.cal;
+     if(a==='close')close();
+     else if(a==='clear')pick('');
+     else if(a==='today'){var t=todayIso(),mx=cur.getAttribute('max')||'',mn=cur.getAttribute('min')||'';pick(mx&&t>mx?mx:(mn&&t<mn?mn:t))}
+     else if(a==='-1'||a==='1'){vm+=+a;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}draw()}
+   });
+ }
+ function isDate(e){var t=e.target;if(t&&t.tagName==='INPUT'&&t.type==='date')return t;var l=t&&t.closest?t.closest('label'):null;if(l){var i=l.querySelector?l.querySelector("input[type='date']"):null;if(!i&&l.htmlFor)i=document.getElementById(l.htmlFor);if(i&&i.type==='date')return i}return null}
+ document.addEventListener('pointerdown',function(e){var t=isDate(e);if(!t||t.disabled||t.readOnly)return;e.preventDefault();e.stopPropagation();try{t.blur()}catch(_){}open(t)},true);
+ document.addEventListener('click',function(e){var t=isDate(e);if(t){e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener('focusin',function(e){var t=isDate(e);if(t&&!ov){try{t.blur()}catch(_){}open(t)}},true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov)close()});
+})();
+</script>
 </body>
 </html>
