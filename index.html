@@ -2230,6 +2230,18 @@ function autoJer(){
   if(st.jerAuto){st.jer='';st.jerd='';st.jdir='get';st.jerAuto=false;st.jerFor='';const a0=$('#jer'),b0=$('#jerd');if(a0)a0.value='';if(b0)b0.value='';updSum()}
 }
 function openCart(){autoJer();openSheet(cartSheet());updSum();setTimeout(()=>{const f=document.querySelector('.sh .cl input[data-i]');if(f)f.focus({preventScroll:true})},120)}
+/* ০১-০১-২০২৭ ইয়াছিন: বিক্রিতে মাল সিলেক্ট থাকলে গ্রাহকের নাম দিলেই বিক্রির তালিকা খুলবে, ওজন×দাম ঘরে কার্সর—মাল আবার টাচ করতে হবে না। মাল সিলেক্ট না থাকলে খুলবে না। একবার খুললে নাম মোছা/বদলালে বারবার খুলবে না; নাম মুছে নতুন নাম দিলে আবার খুলবে। তালিকা থেকে নাম বাছলে/Enter/নাম শেষ করে অন্য জায়গায় টাচ করলে সাথে সাথে, হাতে লেখা নাম পুরনো নামের সাথে মিললে লেখা থামার পর */
+function snameAutoOpen(force){
+  clearTimeout(st._nmAutoT);
+  if(st._nmAutoDone||st.tab!=='pos'||st.chal||st.dbl||st.rbTarget)return;
+  const ov=$('#ov');if(ov&&!ov.hidden)return;
+  if(!st.cart.length)return;
+  const nm=String(st.cust||'').trim();if(!nm)return;
+  const go=()=>{if(st._nmAutoDone||st.tab!=='pos'||!st.cart.length||!String(st.cust||'').trim())return;const o2=$('#ov');if(o2&&!o2.hidden)return;st._nmAutoDone=1;try{nmSugHide()}catch(e){}openCart()};
+  if(force){go();return}
+  st._nmAutoT=setTimeout(()=>{try{if(nmSugNames().some(n=>dkNameKey(n)===dkNameKey(nm)))go()}catch(e){}},650);
+}
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='sname'){ev.preventDefault();st.cust=ev.target.value;snameAutoOpen(true)}});
 function updSum(){
   if(st.chal&&$('#csum')){chalanSum();return}
   if(st.dbl&&$('#dsum')){dbillSum();return}
@@ -2884,7 +2896,7 @@ function nmSugTarget(t){if(!t||t.tagName!=='INPUT'||t.id==='dkq')return false;
   if(t.getAttribute('list')==='itemnames'||t.dataset.nmlist==='itemnames')return false;
   return t.getAttribute('list')==='custs'||t.getAttribute('list')==='sups'||t.getAttribute('list')==='khs'||t.dataset.nmlist||['cq','cs1','cs2','kq','sname','chname','tn','hn'].includes(t.id)}
 document.addEventListener('input',ev=>{const t=ev.target;if(nmSugTarget(t)){nmSugShow(t);requestAnimationFrame(nmSugPos)}},true);
-document.addEventListener('focusin',ev=>{const t=ev.target;if(nmSugTarget(t)&&t.value.trim())nmSugShow(t)});
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t&&t.id==='sname'&&!t.value.trim())st._nmAutoDone=0;if(nmSugTarget(t)&&t.value.trim())nmSugShow(t)});
 document.addEventListener('pointerdown',ev=>{const row=ev.target.closest&&ev.target.closest('.nmsug .dksrow');
   if(row&&_nmSugInp){ev.preventDefault();const inp=document.contains(_nmSugInp)?_nmSugInp:(_nmSugInp.id?document.getElementById(_nmSugInp.id):_nmSugInp);if(!inp){nmSugHide();return}inp.value=row.dataset.nm;nmSugHide();inp.focus({preventScroll:true});inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(_nmSugEl&&ev.target!==_nmSugInp&&!ev.target.closest('.nmsug'))nmSugHide()},true);
@@ -2898,7 +2910,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='dkdate'){if(t.value){st.dkd=dkClampD(t.value);openSheet(dkSheet())}}
   else if(t.id==='dkdate2'){if(t.value){st.dkGo='';st.dkd=dkClampD(t.value);renderDk()}}
   else if(t.id==='dkq'){st.dkq=t.value;st.dkGo='';if(st.dkq.trim())dkSearchSoon();else{st.dkAllSearch=0;renderDk()}}
-  else if(t.id==='sname'){st.cust=t.value}
+  else if(t.id==='sname'){st.cust=t.value;if(!t.value.trim()){st._nmAutoDone=0;clearTimeout(st._nmAutoT)}else snameAutoOpen(false)}
   else if(t.id==='chname'){st.chname=t.value}
   else if(t.id==='cs1'){st.cs1=t.value;rafOnce('rb',renderRb)}
   else if(t.id==='cs2'){st.cs2=t.value;rafOnce('rb',renderRb)}
@@ -2932,6 +2944,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',async ev=>{
   const t=ev.target;
+  if(t.id==='sname'){st.cust=t.value;if(!t.value.trim()){st._nmAutoDone=0;clearTimeout(st._nmAutoT)}else snameAutoOpen(true);return}
   if(t.dataset.i==='amt'){const i=+t.dataset.n,c=st.cart[i];if(c){const a=num(String(t.value).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)));c.rate=a>0?a:0;c.qty=c.rate>0?1:0;const lt=$('#lt'+i);if(lt)lt.textContent=smoney(cartLineAmt(c));updSum()}return}
   if(t.dataset.i==='qr'){const i=+t.dataset.n,c=st.cart[i];if(c){const pr=parseQR(t.value,c.rate,c.qty);c.qty=pr.q;c.rate=pr.r;if(c.qty>0)t.value=c.qty+'×'+c.rate;const lt=$('#lt'+i);if(lt)lt.textContent=smoney(cartLineAmt(c));updSum();if(!(c.qty>0)&&!st.chal&&!st.dbl&&!$('#rbcart')){st.cart.splice(i,1);if(st.cart.length)openCart();else closeSheet();renderPos();renderCartBar()}}return}
   if(t.dataset.i&&(st.chal||st.dbl||$('#rbcart'))){return}
