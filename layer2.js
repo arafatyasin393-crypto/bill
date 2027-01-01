@@ -163,7 +163,7 @@ const realId = (n, id) => (n === 'settings' && id === 'arot' && ME && ME.uid !==
 /* তাগাদা/হালখাতা/ঘর খরচ/লোগো: Firestore rules-এ এই collection গুলো নেই বলে
    permission-denied হচ্ছিল। অনুমোদিত 'cash' collection-এ __xcol চিহ্ন দিয়ে
    ownerUid-সহ সেভ হয় — গোপনীয়তা আগের মতোই, rules বদলাতে হয় না। */
-const XCOL = { tagada: 'cash', halkhata: 'cash', ghor: 'cash', brand: 'cash' };
+const XCOL = { tagada: 'cash', halkhata: 'cash', ghor: 'cash', brand: 'cash', prints: 'cash' }; /* প্রিন্ট সেভ: প্রিন্ট করা স্লিপ ওয়েবসাইটেই জমা থাকবে */
 const xdata = (n, d) => { const o = stamp(d); if (XCOL[n]) o.__xcol = n; return o; };
 const xout = d => { const o = Object.assign({}, d || {}); delete o.__xcol; return o; };
 function makeDB() {
