@@ -1383,8 +1383,8 @@ function renderBaki(){
   $('#newe').textContent=kh?'+ খেতেল এন্ট্রি':'+ বাকি / জমা';$('#newe').dataset.g=kh?'k':'';
   $('#cq').placeholder=kh?'খেতেলের নাম খুঁজুন':'গ্রাহকের নাম খুঁজুন';
   const all=groups(kh?'k':'c');
-  if(kh){let pabo=0,adv=0;for(const g of all){if(g.due<0)pabo=r2(pabo-g.due);else adv=r2(adv+g.due)}const net=r2(pabo-adv); /* ০২-০১-২০২৭ রাত ইয়াছিন: হিসাব এক না দেখিয়ে অগ্রিম দেওয়া আছে কেন, সব তো অগ্রিম দেওয়া—পাবো ৫৯,৩২৬ আর অগ্রিম ২৮,৬১২ আলাদা নয়, বাদ দিয়ে এক হিসাব ৩০,৭১৪ পাবো; অগ্রিম বেশি হলে এক অঙ্কেই অগ্রিম দেওয়া আছে দেখাবে। কার্ডে প্রতিজনের হিসাব আগের মতোই */
-    $('#bLbl').textContent=net<0?'মোট খেতেলদের অগ্রিম দেওয়া আছে':'মোট খেতেলদের কাছে আমরা পাবো';$('#tDue').textContent=money(Math.abs(net));$('#tSub').textContent=(pabo&&adv)?('এক হিসাব: পাবো '+money(pabo)+' − অগ্রিম '+money(adv)):'এক হিসাব'}
+  if(kh){let pabo=0,adv=0;for(const g of all){if(g.due<0)pabo=r2(pabo-g.due);else adv=r2(adv+g.due)}const tot=r2(pabo+adv); /* ০২-০১-২০২৭ রাত ইয়াছিন শুধরে দিলেন: বিয়োগ হবে কেন, এখানে তো সব আমরা পাবো—এগুলা খেতেলকে অগ্রিম টাকা দেওয়া। তাই পাবো ৫৯,৩২৬ আর অগ্রিম ২৮,৬১২ বিয়োগ নয়, যোগ হয়ে এক হিসাব ৮৭,৯৩৮ আমরা পাবো। কার্ডে প্রতিজনের পাবো/অগ্রিম দুটোই আমরা পাবো, হিসাব/অঙ্ক মোছা বা বদল হয়নি */
+    $('#bLbl').textContent='মোট খেতেলদের কাছে আমরা পাবো';$('#tDue').textContent=money(tot);$('#tSub').textContent=(pabo&&adv)?('এক হিসাব: পাবো '+money(pabo)+' + অগ্রিম '+money(adv)):'এক হিসাব'}
   else{let sale=0,pay=0;for(const g of all){for(const e of g.rows){if(sgn(e.type)>0)sale+=eff(e);else pay+=eff(e)}if((g.dkDiff||0)>0)sale=r2(sale+g.dkDiff);else if((g.dkDiff||0)<0)pay=r2(pay-g.dkDiff)} /* উপরের মোট দেখানো কার্ডগুলোর যোগফলের সমান; ডিলিট করা নামের হিসাব মোটে আসবে না, হিসাব মোছা হয়নি */
     $('#bLbl').textContent='মোট বাকি, যা আমি পাব';$('#tDue').textContent=money(sale-pay);$('#tSub').textContent='বাকিতে দিয়েছি '+money(sale)+', টাকা পেয়েছি '+money(pay)}
   const t=st.cq.trim().toLowerCase(),gs=all.filter(g=>!t||g.name.toLowerCase().includes(t));
